@@ -70,7 +70,13 @@ a{color:inherit;text-decoration:none;}
   background-size:cover;background-position:center;
   filter:blur(20px) brightness(.6);
   transform:scale(1.1);
-  transition:background-image 1s ease-in-out;
+  opacity:0;
+  transition:opacity 1.2s cubic-bezier(.4,0,.2,1), background-image .7s ease;
+  will-change:opacity;
+}
+.bg-layer.is-on{opacity:1;}
+@media (prefers-reduced-motion: reduce){
+  .bg-layer{transition:opacity .25s linear;}
 }
 
 /* ============================================================
@@ -120,23 +126,20 @@ a{color:inherit;text-decoration:none;}
 .cover-img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease;}
 .cover-box.is-ready .cover-img{opacity:.92;}
 
-/* 封面加载动画：跳动音轨（粉紫） */
+/* 封面等待动画：白色简约圆环 */
 .cover-skeleton{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;
-  background:radial-gradient(circle at 50% 42%, rgba(236,72,153,.22), rgba(0,0,0,.55) 72%);
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:#16161a;
   transition:opacity .35s ease;
 }
 .cover-box.is-ready .cover-skeleton{opacity:0;pointer-events:none;}
-.cover-skeleton i{
-  display:block;width:7px;border-radius:4px;
-  background:linear-gradient(180deg,var(--accent-2),var(--accent));
-  animation:eqbar .95s ease-in-out infinite;
+.spinner-ring{
+  width:34px;height:34px;border-radius:50%;box-sizing:border-box;
+  border:2px solid rgba(255,255,255,.22);
+  border-top-color:#fff;
+  animation:ring-spin .8s linear infinite;
 }
-.cover-skeleton i:nth-child(1){height:26%;animation-delay:0s;}
-.cover-skeleton i:nth-child(2){height:52%;animation-delay:.13s;}
-.cover-skeleton i:nth-child(3){height:80%;animation-delay:.26s;}
-.cover-skeleton i:nth-child(4){height:44%;animation-delay:.39s;}
-.cover-skeleton i:nth-child(5){height:64%;animation-delay:.52s;}
+@keyframes ring-spin{to{transform:rotate(360deg);}}
 @keyframes eqbar{0%,100%{transform:scaleY(.26);}50%{transform:scaleY(1);}}
 
 /* 无封面占位 */
@@ -384,7 +387,7 @@ a{color:inherit;text-decoration:none;}
       <div class="disc disc-pc" data-role="disc">
         <div class="cover-box" data-role="cover-box">
           <img class="cover-img" data-role="cover-img" alt="专辑封面">
-          <div class="cover-skeleton"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="cover-skeleton"><span class="spinner-ring"></span></div>
           <div class="cover-empty"><svg class="ico"><use href="#i-music"/></svg></div>
         </div>
         <div class="disc-hole"></div>
@@ -460,7 +463,7 @@ a{color:inherit;text-decoration:none;}
     <div class="disc disc-mobile" data-role="disc">
       <div class="cover-box" data-role="cover-box">
         <img class="cover-img" data-role="cover-img" alt="专辑封面">
-        <div class="cover-skeleton"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="cover-skeleton"><span class="spinner-ring"></span></div>
         <div class="cover-empty"><svg class="ico"><use href="#i-music"/></svg></div>
       </div>
       <div class="disc-hole"></div>
@@ -543,7 +546,12 @@ a{color:inherit;text-decoration:none;}
   /* ==========================================================
      一、可配置项
      ========================================================== */
-  var CONFIG_URL = window.MUSIC_CONFIG_URL || '/file/json/playlist.json';
+  // 歌单配置地址：沿用老版本位置（页面上一级 javascript 目录里的脚本）。
+  // 也可在页面中提前写 window.MUSIC_CONFIG_URL 覆盖。
+  // 本页不含任何内置歌单，歌单完全由该配置文件提供。
+  var CONFIG_URL = window.MUSIC_CONFIG_URL || '../javascript/app.js';
+  // 兜底：主地址取不到歌单时，依次再试这几个常见位置（json 与 js 都支持）
+  var CONFIG_FALLBACKS = ['./music.json', '/file/music.json', '../json/music.json'];
 
   /* ==========================================================
      二、常量与状态
@@ -567,7 +575,9 @@ a{color:inherit;text-decoration:none;}
   var coverReadyUrl = null;
   var coverToken = 0;
   var currentCoverUrl = null; // 当前曲目封面地址（仅用于唱片封面，不直接上背景）
-  var bgVisible = false;      // 背景是否已挂上封面
+  var bgSwapTimer = null;     // 切歌时背景“先淡出再换图再淡入”的定时器
+  var bgPendingUrl = '';       // 淡出期间待切换的目标封面
+  var bgBusy = false;         // 是否正处于“淡出→换图→淡入”过程中
   var errStreak = 0;
   var toastTimer = null;
   var reloading = false;
@@ -867,23 +877,50 @@ a{color:inherit;text-decoration:none;}
     });
   }
 
-  // 背景层：只有真正出声播放时才挂当前封面做磨砂背景，其余情况一律透明
+  // 背景层：真正出声播放时才亮起当前封面的磨砂背景，暂停/结束/无封面时淡出为透明。
+  // 显隐统一走 opacity 过渡——background-image 是离散属性，直接改它只会硬跳，做不出渐变。
+  function applyBgImage(bg, url) {
+    bg.style.backgroundImage = url ? 'url("' + url + '")' : '';
+    bg.setAttribute('data-url', url);
+  }
+
   function syncBg() {
     var bg = document.getElementById('bg-layer');
     if (!bg) return;
+
     var playing = !audio.paused && !audio.ended;
-    var want = playing && !!currentCoverUrl;
-    if (want) {
-      if (!bgVisible || bg.getAttribute('data-url') !== currentCoverUrl) {
-        bg.style.backgroundImage = 'url("' + currentCoverUrl + '")';
-        bg.setAttribute('data-url', currentCoverUrl);
-      }
-      bgVisible = true;
-    } else if (bgVisible) {
-      bg.style.backgroundImage = '';
-      bg.setAttribute('data-url', '');
-      bgVisible = false;
+    var url = currentCoverUrl || '';
+    var want = playing && !!url;
+
+    // 淡出换图进行中：只登记最新目标封面，等定时器统一处理。
+    // load() 会异步补发一次 pause 事件，若这里放行就会中途硬切图，把淡出打断。
+    if (bgBusy) {
+      bgPendingUrl = url;
+      return;
     }
+
+    var shown = bg.classList.contains('is-on');
+
+    // 亮着时换封面：先淡出 → 换图 → 再淡入，避免切歌瞬间硬切
+    if (bg.getAttribute('data-url') !== url) {
+      if (shown && url) {
+        bgBusy = true;
+        bgPendingUrl = url;
+        bg.classList.remove('is-on');
+        clearTimeout(bgSwapTimer);
+        bgSwapTimer = setTimeout(function () {
+          var target = bgPendingUrl;
+          bgBusy = false;
+          applyBgImage(bg, target);
+          if (!audio.paused && !audio.ended && currentCoverUrl) bg.classList.add('is-on');
+        }, 640);
+        return;
+      }
+      applyBgImage(bg, url);
+    }
+
+    if (want) bg.classList.add('is-on');
+    else bg.classList.remove('is-on');
   }
 
   /* ==========================================================
