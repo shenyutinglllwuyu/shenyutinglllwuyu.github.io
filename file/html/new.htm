@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    关于 - 带着企鹅去南极</title>
+    <title>关于 - 带着企鹅去南极</title>
 
     <!-- Favicon -->
     <link rel="icon" href="/file/web/favicon.ico" type="image/icon">
@@ -16,7 +16,6 @@
     <script src="/file/javascript/purify.min.js"></script>
     <link rel="stylesheet" href="/file/css/github.min.css">
     <script src="/file/javascript/highlight.min.js"></script>
-
     <style>
         /* ========== iframe 嵌入模式（默认）：透明无背景 ========== */
         body {
@@ -203,10 +202,14 @@
         .md-rendered h1 { font-size: 1.6rem; }
         .md-rendered h2 { font-size: 1.4rem; }
         .md-rendered h3 { font-size: 1.2rem; }
+        .md-rendered h1:first-child, .md-rendered h2:first-child,
+        .md-rendered h3:first-child { margin-top: 0; }
         .md-rendered ul, .md-rendered ol {
             padding-left: 1.6rem;
             margin-bottom: 1rem;
         }
+        .md-rendered ul { list-style: disc; }
+        .md-rendered ol { list-style: decimal; }
         .md-rendered li { margin-bottom: 0.35rem; }
         .md-rendered blockquote {
             margin: 1rem 0;
@@ -256,9 +259,6 @@
             border-top: 1px solid rgba(0,0,0,0.15);
             margin: 1.5rem 0;
         }
-        /* 列表符号明确保留 */
-        .md-rendered ul { list-style: disc; }
-        .md-rendered ol { list-style: decimal; }
         /* 代码块文字不加重高光，避免糊 */
         .md-rendered pre, .md-rendered pre *,
         .md-rendered code, .md-rendered code * {
@@ -273,28 +273,29 @@
             <i class="fas fa-arrow-left"></i> 返回主页
         </a>
         <h2 class="section-title">关于我</h2>
+
+        <!-- 以下 .prose-custom 内为 Markdown 文本：改内容即可，不要加 <p>/<br> 等标签 -->
         <div class="prose-custom">
-            
-                个人资料</strong>
-                　　- 中文名 带着企鹅去南极
-                　　- 性别 男
-                　　- 故乡 中国-湖南
-                　　- 星座 水瓶座
-                　　- 邮箱 shenyutinglllwuyu@163.com
-                　　- 哔哩哔哩<a href="https://space.bilibili.com/393315783" target="_blank" rel="noopener noreferrer">@偷瓜小母牛</a>
-            </p>
-            
-                为什么要叫带着企鹅去南极？</strong>
-                　　因为不知道给自己的QQ昵称起什么，而当时在QQ软件的宣传页面看到了"带着企鹅去南极"这么一个名字，于是就一直用下来了。
-            </p>
+            **个人资料**
+
+            - 中文名 带着企鹅去南极
+            - 性别 男
+            - 故乡 中国-湖南
+            - 星座 水瓶座
+            - 邮箱 shenyutinglllwuyu@163.com
+            - 哔哩哔哩 [@偷瓜小母牛](https://space.bilibili.com/393315783)
+
+            **为什么要叫带着企鹅去南极？**
+
+            因为不知道给自己的QQ昵称起什么，而当时在QQ软件的宣传页面看到了"带着企鹅去南极"这么一个名字，于是就一直用下来了。
         </div>
 
         <h2 class="section-title" style="margin-top:2rem;">关于本站</h2>
+
         <div class="prose-custom">
-            
-                　　# 带着企鹅去南极の个人主页
-                　　Copyright © 2026 shenyutinglllwuyu. All Rights Reserved.
-            </p>
+            # 带着企鹅去南极の个人主页
+
+            Copyright © 2026 shenyutinglllwuyu. All Rights Reserved.
         </div>
 
         <div class="image-grid">
@@ -313,76 +314,6 @@
             shell.appendChild(root);
             document.title = '关于 - 带着企鹅去南极';
         }
-
-        /* ===== Markdown 渲染：把含 markdown 的 .prose-custom 转成 HTML ===== */
-        (function initMarkdown() {
-            if (typeof marked === 'undefined') return;
-
-            // 让 marked 使用 highlight.js 高亮代码块
-            if (typeof hljs !== 'undefined') {
-                marked.setOptions({
-                    highlight: function (code, lang) {
-                        try {
-                            if (lang && hljs.getLanguage(lang)) {
-                                return hljs.highlight(code, { language: lang }).value;
-                            }
-                            return hljs.highlightAuto(code).value;
-                        } catch (e) {
-                            return code;
-                        }
-                    },
-                    breaks: true,
-                    gfm: true
-                });
-            } else {
-                marked.setOptions({ breaks: true, gfm: true });
-            }
-
-            // 判断文本是否像 markdown（含标题/列表/代码块/表格/引用等特征）
-            const looksLikeMarkdown = (text) => {
-                return /(^|\n)\s{0,3}(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```|\|.*\|)/.test(text);
-            };
-
-            // 显式白名单：锁死列表、强调、代码、表格等结构，防止 - 圆点被清洗
-            const SANITIZE_CONFIG = {
-                ALLOWED_TAGS: [
-                    'p', 'br', 'hr',
-                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-                    'ul', 'ol', 'li',
-                    'strong', 'b', 'em', 'i', 'del', 's',
-                    'code', 'pre', 'blockquote',
-                    'a', 'img',
-                    'table', 'thead', 'tbody', 'tr', 'th', 'td',
-                    'span', 'div'
-                ],
-                ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'target', 'rel', 'class']
-            };
-
-            document.querySelectorAll('.prose-custom').forEach((el) => {
-                const raw = el.textContent || '';
-                if (!looksLikeMarkdown(raw)) return;
-
-                let html = marked.parse(raw);
-                if (typeof DOMPurify !== 'undefined') {
-                    html = DOMPurify.sanitize(html, SANITIZE_CONFIG);
-                }
-                el.innerHTML = html;
-                el.classList.add('md-rendered');
-
-                // 外链新窗口打开
-                el.querySelectorAll('a[href^="http"]').forEach((a) => {
-                    a.setAttribute('target', '_blank');
-                    a.setAttribute('rel', 'noopener noreferrer');
-                });
-
-                // 代码高亮
-                if (typeof hljs !== 'undefined') {
-                    el.querySelectorAll('pre code').forEach((block) => {
-                        hljs.highlightElement(block);
-                    });
-                }
-            });
-        })();
 
         let lastNotifiedHeight = 0;
         let resizeTimer = null;
@@ -415,14 +346,18 @@
             }
         });
 
-        document.getElementById('about-page-back-btn').addEventListener('click', (e) => {
-            e.preventDefault();
-            if (isInIframe) {
-                try { parent.postMessage({ type: 'back-to-dynamic' }, '*'); } catch(err){}
-            } else {
-                location.href = 'index.html';
-            }
-        });
+        // 原页面无 #about-page-back-btn 元素时直接绑定会抛错并中断后续脚本，这里做存在性保护
+        const aboutBackBtn = document.getElementById('about-page-back-btn');
+        if (aboutBackBtn) {
+            aboutBackBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (isInIframe) {
+                    try { parent.postMessage({ type: 'back-to-dynamic' }, '*'); } catch(err){}
+                } else {
+                    location.href = 'index.html';
+                }
+            });
+        }
 
         document.querySelectorAll('img').forEach(img => {
             if (!img.complete) {
@@ -437,6 +372,83 @@
             setTimeout(notifyParentResize, 800);
         });
         window.addEventListener('resize', notifyParentResize);
+
+        /* ===== Markdown 渲染：把 .prose-custom 里的 Markdown 文本转成 HTML ===== */
+        (function initMarkdown() {
+            if (typeof marked === 'undefined') {
+                console.warn('[markdown] marked 未加载，跳过渲染');
+                return;
+            }
+
+            marked.setOptions({ gfm: true, breaks: true });
+
+            // 预处理：清掉 HTML 排版缩进与行首全角空格，保证 # / - / > 落在行首被识别
+            const normalizeMarkdown = (text) => {
+                const indentOf = (line) => ((line.match(/^[ \t]*/) || [''])[0]).length;
+                let lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+                // 行首全角空格（U+3000）在 Markdown 里不算缩进，会挡住 # / -，先去掉
+                lines = lines.map((line) => line.replace(/^\u3000+/, ''));
+                // 去掉源码统一缩进（空行不参与计算）
+                const nonEmpty = lines.filter((line) => line.trim() !== '');
+                const base = nonEmpty.length ? Math.min.apply(null, nonEmpty.map(indentOf)) : 0;
+                let out = lines.map((line) => line.slice(base)).join('\n');
+                // 容错：把超过 3 个空格的行首缩进压到 3，避免被当成代码块
+                out = out.split('\n').map((line) => {
+                    const indent = indentOf(line);
+                    return indent > 3 ? '   ' + line.slice(indent) : line;
+                }).join('\n');
+                return out.replace(/^\n+/, '').replace(/\n+$/, '');
+            };
+
+            // 只渲染确实像 Markdown 的块
+            const looksLikeMarkdown = (text) =>
+                /(^|\n)[ ]{0,3}(#{1,6}[ \t]|[-*+][ \t]|\d+\.[ \t]|>[ \t]|```|\|)/.test(text);
+
+            // 显式白名单：锁死标题、列表、代码、表格结构，确保 - 圆点不被清洗
+            const SANITIZE_CONFIG = {
+                ALLOWED_TAGS: [
+                    'p', 'br', 'hr',
+                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                    'ul', 'ol', 'li',
+                    'strong', 'b', 'em', 'i', 'del', 's',
+                    'code', 'pre', 'blockquote',
+                    'a', 'img',
+                    'table', 'thead', 'tbody', 'tr', 'th', 'td',
+                    'span'
+                ],
+                ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'target', 'rel', 'class']
+            };
+
+            document.querySelectorAll('.prose-custom').forEach((el) => {
+                const markdownText = normalizeMarkdown(el.textContent || '');
+                if (!looksLikeMarkdown(markdownText)) return;
+
+                let html = marked.parse(markdownText);
+                if (typeof DOMPurify !== 'undefined') {
+                    html = DOMPurify.sanitize(html, SANITIZE_CONFIG);
+                } else {
+                    console.warn('[markdown] DOMPurify 未加载，已跳过净化');
+                }
+                el.innerHTML = html;
+                el.classList.add('md-rendered');
+
+                // 外链新窗口打开
+                el.querySelectorAll('a[href^="http"]').forEach((a) => {
+                    a.setAttribute('target', '_blank');
+                    a.setAttribute('rel', 'noopener noreferrer');
+                });
+
+                // 代码高亮
+                if (typeof hljs !== 'undefined') {
+                    el.querySelectorAll('pre code').forEach((block) => {
+                        hljs.highlightElement(block);
+                    });
+                }
+            });
+
+            // 渲染改变了内容高度，通知父窗口重新测量
+            notifyParentResize();
+        })();
     </script>
 </body>
 </html>
