@@ -2,6 +2,14 @@
     {
         "tagText": "内容更新",
         "tagColor": "00d265",
+        "title": "更新了音乐播放器及关于页面",
+        "updateTime": "2026-12-11",
+        "mdPath": "/file/markdown/13.md",
+        "jumpLink": "/article-detail.html?id=13"
+    },
+    {
+        "tagText": "内容更新",
+        "tagColor": "00d265",
         "title": "更新了音乐推荐及页面",
         "updateTime": "2026-12-10",
         "mdPath": "/file/markdown/12.md",
