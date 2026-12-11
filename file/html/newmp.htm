@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0d">
+<meta name="theme-color" content="#111827">
 <title>音乐播放器</title>
 
 <link rel="icon" href="/file/web/favicon.ico" type="image/icon">
@@ -12,14 +12,20 @@
 
 <style>
 /* ============================================================
-   基础
+   主题变量（老版本配色：深灰底 + 白玻璃卡片 + 粉紫高亮）
    ============================================================ */
 :root{
-  --green:#31c27c;
-  --green-2:#5ce0a0;
-  --ink:#0b0b0d;
+  --accent:#ec4899;        /* pink-500 */
+  --accent-2:#a855f7;      /* purple-500 */
+  --ink:#111827;           /* gray-900 */
+  --glass:rgba(255,255,255,.1);
+  --glass-line:rgba(255,255,255,.2);
   --safe-b:env(safe-area-inset-bottom, 0px);
 }
+
+/* ============================================================
+   基础
+   ============================================================ */
 *{box-sizing:border-box;}
 html,body{height:100%;margin:0;}
 body{
@@ -28,48 +34,53 @@ body{
   overflow:hidden;
   -webkit-tap-highlight-color:transparent;
   overscroll-behavior:none;
-  font-family:'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;
 }
+::selection{background:#ec4899;color:#fff;}
 button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;}
 img{display:block;}
 a{color:inherit;text-decoration:none;}
 
-/* 图标（内联 SVG sprite） */
+/* 图标（内联 SVG sprite，零外部依赖） */
 .ico{width:20px;height:20px;display:block;flex:none;}
 
-/* 细滚动条 */
-.scroll-thin{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;}
-.scroll-thin::-webkit-scrollbar{width:6px;height:6px;}
-.scroll-thin::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:3px;}
-.scroll-thin::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3);}
-.scroll-thin::-webkit-scrollbar-track{background:transparent;}
+/* 核心文字高光（沿用老版本 title-glow） */
+.title-glow{text-shadow:0 0 10px rgba(255,255,255,.5), 0 0 20px rgba(255,255,255,.3);}
 
-/* 玻璃面板 */
+/* 细滚动条（老版本为白色半透明） */
+.scroll-thin{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) rgba(255,255,255,.1);}
+.scroll-thin::-webkit-scrollbar{width:6px;height:6px;}
+.scroll-thin::-webkit-scrollbar-track{background:rgba(255,255,255,.1);}
+.scroll-thin::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px;}
+.scroll-thin::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.5);}
+
+/* 玻璃拟态卡片（老版本 glass-panel） */
 .glass{
-  background:rgba(255,255,255,.05);
-  border:1px solid rgba(255,255,255,.08);
-  backdrop-filter:blur(18px);
-  -webkit-backdrop-filter:blur(18px);
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.2);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
 }
 
 /* ============================================================
-   动态背景
+   动态背景：默认紫蓝渐变兜底
    ============================================================ */
 .bg-layer{
   position:fixed;inset:0;z-index:0;
-  background-color:#121216;
+  background-color:#667eea;
+  background-image:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
   background-size:cover;background-position:center;
-  filter:blur(64px) brightness(.34) saturate(1.5);
-  transform:scale(1.25);
+  filter:blur(20px) brightness(.6);
+  transform:scale(1.1);
   transition:background-image .8s ease;
 }
 .bg-veil{
   position:fixed;inset:0;z-index:1;
-  background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,.78) 100%);
+  background:linear-gradient(180deg,rgba(17,24,39,.28) 0%,rgba(17,24,39,.62) 100%);
 }
 
 /* ============================================================
-   两套界面容器
+   两套独立界面：电脑 / 手机
    ============================================================ */
 .ui{position:fixed;inset:0;z-index:10;}
 .ui-pc{display:none;}
@@ -80,21 +91,32 @@ a{color:inherit;text-decoration:none;}
 }
 
 /* ============================================================
+   对称控制行（五列等分：左端与右端互为镜像，播放键居中）
+   ============================================================ */
+.ctl-row{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  align-items:center;
+  justify-items:center;
+  width:100%;
+}
+
+/* ============================================================
    唱片与封面
    ============================================================ */
 .disc{
   position:relative;flex:none;border-radius:50%;
   background:#0e0e11;
-  border:6px solid rgba(255,255,255,.07);
-  box-shadow:0 26px 64px rgba(0,0,0,.58), inset 0 0 40px rgba(0,0,0,.6);
+  border:6px solid rgba(255,255,255,.1);
+  box-shadow:0 26px 64px rgba(0,0,0,.5), inset 0 0 40px rgba(0,0,0,.6);
   animation:disc-spin 24s linear infinite;
   animation-play-state:paused;
 }
 .disc.is-spinning{animation-play-state:running;}
 @keyframes disc-spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
 
-.disc-pc{width:min(30vh,290px);height:min(30vh,290px);}
-.disc-mobile{width:min(70vw,300px,34vh);height:min(70vw,300px,34vh);}
+.disc-pc{width:min(30vh,280px);height:min(30vh,280px);}
+.disc-mobile{width:min(62vw,258px,30vh);height:min(62vw,258px,30vh);}
 
 .cover-box{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#16161a;}
 .cover-box::after{
@@ -104,16 +126,16 @@ a{color:inherit;text-decoration:none;}
 .cover-img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease;}
 .cover-box.is-ready .cover-img{opacity:.92;}
 
-/* 封面加载动画：跳动音轨 */
+/* 封面加载动画：跳动音轨（粉紫） */
 .cover-skeleton{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;
-  background:radial-gradient(circle at 50% 42%, rgba(49,194,124,.2), rgba(0,0,0,.55) 72%);
+  background:radial-gradient(circle at 50% 42%, rgba(236,72,153,.22), rgba(0,0,0,.55) 72%);
   transition:opacity .35s ease;
 }
 .cover-box.is-ready .cover-skeleton{opacity:0;pointer-events:none;}
 .cover-skeleton i{
   display:block;width:7px;border-radius:4px;
-  background:linear-gradient(180deg,var(--green-2),var(--green));
+  background:linear-gradient(180deg,var(--accent-2),var(--accent));
   animation:eqbar .95s ease-in-out infinite;
 }
 .cover-skeleton i:nth-child(1){height:26%;animation-delay:0s;}
@@ -134,21 +156,21 @@ a{color:inherit;text-decoration:none;}
 /* 唱片中心孔 */
 .disc-hole{
   position:absolute;top:50%;left:50%;width:17%;height:17%;transform:translate(-50%,-50%);
-  border-radius:50%;background:#0b0b0d;border:2px solid rgba(255,255,255,.13);
+  border-radius:50%;background:#111827;border:2px solid rgba(255,255,255,.13);
   display:flex;align-items:center;justify-content:center;z-index:3;
 }
 .disc-hole::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.82);}
 
 /* ============================================================
-   进度条：底色 / 已缓存(灰) / 已播放(高亮) / 滑块
+   进度条：底色 / 已缓存(灰) / 已播放(粉紫高亮) / 滑块
    ============================================================ */
 .progress{position:relative;height:18px;display:flex;align-items:center;cursor:pointer;touch-action:none;user-select:none;}
 .progress-track{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(255,255,255,.14);}
-.progress-buffer{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(255,255,255,.32);width:0;transition:width .25s linear;}
-.progress-played{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;width:0;background:linear-gradient(90deg,var(--green),var(--green-2));}
+.progress-buffer{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(255,255,255,.3);width:0;transition:width .25s linear;}
+.progress-played{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));}
 .progress-thumb{
   position:absolute;top:50%;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;
-  background:#fff;transform:translateX(-50%);box-shadow:0 0 8px rgba(0,0,0,.65);
+  background:#fff;transform:translateX(-50%);box-shadow:0 0 5px rgba(0,0,0,.3);
   transition:transform .16s ease;
 }
 .progress:hover .progress-thumb,.progress.is-dragging .progress-thumb{transform:translateX(-50%) scale(1.25);}
@@ -161,36 +183,37 @@ a{color:inherit;text-decoration:none;}
   display:flex;align-items:center;justify-content:center;
   color:rgba(255,255,255,.74);transition:color .2s ease,background .2s ease,transform .2s ease;
 }
-.ctl:hover{color:#fff;background:rgba(255,255,255,.09);}
+.ctl:hover{color:#fff;background:rgba(255,255,255,.12);}
 .ctl:active{transform:scale(.94);}
 .ctl .ico{width:21px;height:21px;}
-.ctl.is-active{color:var(--green);}
+.ctl.is-active{color:var(--accent);}
 
+/* 播放按钮：白底深色图标，hover 粉色（沿用老版本） */
 .ctl-play{
   width:62px;height:62px;border-radius:50%;flex:none;
   display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,var(--green),#25a86a);color:#fff;
-  box-shadow:0 10px 28px rgba(49,194,124,.34);
-  transition:transform .2s ease,box-shadow .2s ease;
+  background:#fff;color:#111827;
+  box-shadow:0 10px 28px rgba(236,72,153,.3);
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
 }
-.ctl-play:hover{transform:scale(1.06);box-shadow:0 14px 34px rgba(49,194,124,.46);}
+.ctl-play:hover{background:#fce7f3;transform:scale(1.06);box-shadow:0 14px 34px rgba(236,72,153,.42);}
 .ctl-play:active{transform:scale(.96);}
 .ctl-play .ico{width:24px;height:24px;}
 
 .mode-badge{
   position:absolute;top:3px;right:5px;font-size:10px;font-weight:800;line-height:1;
-  color:var(--green);display:none;
+  color:var(--accent);display:none;
 }
 .mode-badge.is-show{display:block;}
 
 /* 倍速 */
 .speed-btn{
   min-width:54px;height:32px;padding:0 11px;border-radius:16px;
-  border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.82);
+  border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.86);
   font-size:13px;font-weight:700;letter-spacing:.01em;
   display:flex;align-items:center;justify-content:center;transition:.2s ease;
 }
-.speed-btn:hover{border-color:var(--green);color:var(--green);}
+.speed-btn:hover{border-color:var(--accent);color:#f472b6;}
 .speed-popover{
   position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
   background:#1b1b20;border:1px solid rgba(255,255,255,.1);border-radius:12px;
@@ -200,11 +223,11 @@ a{color:inherit;text-decoration:none;}
 .speed-popover.is-hidden{display:none;}
 .speed-item{padding:8px 12px;border-radius:8px;font-size:14px;color:rgba(255,255,255,.66);text-align:center;transition:.15s ease;}
 .speed-item:hover{background:rgba(255,255,255,.08);color:#fff;}
-.speed-item.is-active{color:var(--green);font-weight:700;background:rgba(49,194,124,.14);}
+.speed-item.is-active{color:#f472b6;font-weight:700;background:rgba(236,72,153,.16);}
 
 /* 音量 */
-.volume{-webkit-appearance:none;appearance:none;width:96px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);outline:none;cursor:pointer;}
-.volume::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.55);}
+.volume{-webkit-appearance:none;appearance:none;width:96px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);outline:none;cursor:pointer;}
+.volume::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 5px rgba(0,0,0,.3);}
 .volume::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff;}
 
 /* ============================================================
@@ -214,10 +237,10 @@ a{color:inherit;text-decoration:none;}
   display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;
   cursor:pointer;transition:background .18s ease;
 }
-.track-row:hover{background:rgba(255,255,255,.06);}
-.track-row.is-active{background:rgba(49,194,124,.1);}
+.track-row:hover{background:rgba(255,255,255,.08);}
+.track-row.is-active{background:rgba(236,72,153,.12);}
 .track-index{width:24px;flex:none;text-align:center;font-size:13px;color:rgba(255,255,255,.35);font-variant-numeric:tabular-nums;}
-.track-row.is-active .track-index{color:var(--green);}
+.track-row.is-active .track-index{color:#f472b6;}
 .track-thumb{
   width:42px;height:42px;flex:none;border-radius:8px;overflow:hidden;
   background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;
@@ -226,20 +249,20 @@ a{color:inherit;text-decoration:none;}
 .track-thumb img{width:100%;height:100%;object-fit:cover;}
 .track-meta{flex:1;min-width:0;}
 .track-name{font-size:15px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.track-row.is-active .track-name{color:var(--green);font-weight:600;}
+.track-row.is-active .track-name{color:#f9a8d4;font-weight:600;}
 .track-artist{font-size:13px;color:rgba(255,255,255,.42);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .track-dur{font-size:13px;color:rgba(255,255,255,.32);flex:none;font-variant-numeric:tabular-nums;}
 .list-empty{padding:56px 16px;text-align:center;color:rgba(255,255,255,.34);font-size:14px;line-height:1.7;}
 
 /* 正在播放的跳动条 */
 .eq{display:inline-flex;align-items:flex-end;gap:2px;height:13px;}
-.eq i{display:block;width:2px;border-radius:1px;background:var(--green);transform-origin:bottom;animation:eqbar .85s ease-in-out infinite;}
+.eq i{display:block;width:2px;border-radius:1px;background:var(--accent);transform-origin:bottom;animation:eqbar .85s ease-in-out infinite;}
 .eq i:nth-child(1){height:58%;}
 .eq i:nth-child(2){height:100%;animation-delay:.18s;}
 .eq i:nth-child(3){height:44%;animation-delay:.36s;}
 
 /* ============================================================
-   移动端播放列表抽屉
+   手机端播放列表抽屉
    ============================================================ */
 .drawer-mask{
   position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.58);
@@ -248,7 +271,9 @@ a{color:inherit;text-decoration:none;}
 .drawer-mask.is-open{opacity:1;pointer-events:auto;}
 .drawer{
   position:fixed;left:0;right:0;bottom:0;z-index:120;height:74vh;
-  background:#141417;border-radius:22px 22px 0 0;
+  background:rgba(31,41,55,.96);border-radius:22px 22px 0 0;
+  border-top:1px solid rgba(255,255,255,.2);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   box-shadow:0 -18px 48px rgba(0,0,0,.6);
   display:flex;flex-direction:column;overflow:hidden;
   padding-bottom:var(--safe-b);
@@ -264,7 +289,7 @@ a{color:inherit;text-decoration:none;}
 .toast{
   position:fixed;left:50%;bottom:104px;z-index:300;max-width:82vw;
   transform:translate(-50%,16px);opacity:0;pointer-events:none;
-  background:rgba(30,30,35,.95);border:1px solid rgba(255,255,255,.1);
+  background:rgba(31,41,55,.95);border:1px solid rgba(255,255,255,.16);
   color:#fff;font-size:14px;line-height:1.4;padding:11px 20px;border-radius:24px;
   text-align:center;transition:opacity .25s ease,transform .25s ease;
 }
@@ -274,7 +299,7 @@ a{color:inherit;text-decoration:none;}
 
 <body>
 
-<!-- ===== 内联 SVG 图标库（零外部依赖） ===== -->
+<!-- ===== 内联 SVG 图标库 ===== -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-home" viewBox="0 0 24 24">
     <path d="M3.5 10.6L12 3.4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -345,13 +370,13 @@ a{color:inherit;text-decoration:none;}
 <div class="bg-veil"></div>
 
 <!-- ============================================================
-     PC 端界面
+     电脑端界面：左播放器 + 右常驻歌单
      ============================================================ -->
 <div class="ui ui-pc">
   <header style="display:flex;align-items:center;gap:12px;height:68px;padding:0 26px;flex:none;">
     <a class="ctl" href="/index.html" title="返回主页" aria-label="返回主页"><svg class="ico"><use href="#i-home"/></svg></a>
-    <div style="display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:.02em;">
-      <span style="color:var(--green);display:flex;"><svg class="ico"><use href="#i-music"/></svg></span>
+    <div style="display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:.02em;" class="title-glow">
+      <span style="display:flex;"><svg class="ico"><use href="#i-music"/></svg></span>
       <span>音乐播放器</span>
     </div>
     <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
@@ -361,8 +386,8 @@ a{color:inherit;text-decoration:none;}
 
   <main style="display:flex;flex:1;min-height:0;gap:20px;padding:0 26px 26px;">
 
-    <!-- 左：播放器 -->
-    <section class="glass" style="width:44%;max-width:560px;border-radius:26px;padding:30px 34px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+    <!-- 左：播放器卡片 -->
+    <section class="glass" style="width:44%;max-width:560px;border-radius:24px;padding:30px 34px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
       <div class="disc disc-pc" data-role="disc">
         <div class="cover-box" data-role="cover-box">
           <img class="cover-img" data-role="cover-img" alt="专辑封面">
@@ -372,8 +397,8 @@ a{color:inherit;text-decoration:none;}
         <div class="disc-hole"></div>
       </div>
 
-      <h2 style="margin:26px 0 0;font-size:24px;font-weight:700;line-height:1.3;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-title">加载中…</h2>
-      <p style="margin:6px 0 0;font-size:15px;color:rgba(255,255,255,.55);width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-artist">—</p>
+      <h2 class="title-glow" style="margin:26px 0 0;font-size:24px;font-weight:700;line-height:1.3;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-title">加载中…</h2>
+      <p class="title-glow" style="margin:6px 0 0;font-size:15px;color:rgba(255,255,255,.72);width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-artist">—</p>
 
       <div style="width:100%;max-width:430px;margin-top:24px;">
         <div class="progress" data-role="progress-wrap">
@@ -382,13 +407,14 @@ a{color:inherit;text-decoration:none;}
           <div class="progress-played" data-role="played"></div>
           <div class="progress-thumb" data-role="thumb"></div>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums;margin-top:2px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums;margin-top:2px;">
           <span data-role="current-time">00:00</span>
           <span data-role="duration">00:00</span>
         </div>
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:center;gap:26px;margin-top:18px;">
+      <!-- 对称控制行：模式 | 上一首 | 播放 | 下一首 | 倍速 -->
+      <div class="ctl-row" style="margin-top:18px;">
         <button class="ctl" data-role="mode-btn" title="切换播放模式" aria-label="切换播放模式">
           <svg class="ico"><use href="#i-repeat" data-role="mode-icon"/></svg>
           <sup class="mode-badge" data-role="mode-badge">1</sup>
@@ -396,13 +422,6 @@ a{color:inherit;text-decoration:none;}
         <button class="ctl" data-role="prev-btn" title="上一首" aria-label="上一首"><svg class="ico"><use href="#i-prev"/></svg></button>
         <button class="ctl-play" data-role="play-btn" title="播放 / 暂停" aria-label="播放或暂停"><svg class="ico"><use href="#i-play" data-role="play-icon"/></svg></button>
         <button class="ctl" data-role="next-btn" title="下一首" aria-label="下一首"><svg class="ico"><use href="#i-next"/></svg></button>
-      </div>
-
-      <div style="display:flex;align-items:center;gap:22px;margin-top:22px;">
-        <div style="display:flex;align-items:center;gap:9px;">
-          <span style="color:rgba(255,255,255,.42);display:flex;"><svg class="ico" style="width:17px;height:17px;" data-role="vol-icon"><use href="#i-volume"/></svg></span>
-          <input type="range" class="volume" data-role="volume" min="0" max="1" step="0.01" value="0.8" aria-label="音量">
-        </div>
         <div style="position:relative;" data-speed-scope>
           <button class="speed-btn" data-role="speed-btn" aria-label="播放速度" aria-haspopup="true"><span data-role="speed-label">1x</span></button>
           <div class="speed-popover is-hidden">
@@ -415,12 +434,18 @@ a{color:inherit;text-decoration:none;}
           </div>
         </div>
       </div>
+
+      <!-- 音量（居中对称） -->
+      <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-top:20px;">
+        <span style="color:rgba(255,255,255,.42);display:flex;"><svg class="ico" style="width:17px;height:17px;" data-role="vol-icon"><use href="#i-volume"/></svg></span>
+        <input type="range" class="volume" data-role="volume" min="0" max="1" step="0.01" value="1" aria-label="音量">
+      </div>
     </section>
 
-    <!-- 右：播放列表 -->
-    <section class="glass" style="flex:1;min-width:0;border-radius:26px;display:flex;flex-direction:column;overflow:hidden;">
-      <div style="display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 20px;flex:none;border-bottom:1px solid rgba(255,255,255,.08);">
-        <h2 style="margin:0;font-size:17px;font-weight:700;">播放列表</h2>
+    <!-- 右：播放列表卡片 -->
+    <section class="glass" style="flex:1;min-width:0;border-radius:24px;display:flex;flex-direction:column;overflow:hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 20px;flex:none;border-bottom:1px solid rgba(255,255,255,.2);">
+        <h2 class="title-glow" style="margin:0;font-size:17px;font-weight:700;">播放列表</h2>
         <span style="font-size:13px;color:rgba(255,255,255,.45);" data-role="list-count">0 首</span>
       </div>
       <div class="scroll-thin" style="flex:1;overflow-y:auto;padding:8px;" data-role="playlist"></div>
@@ -429,12 +454,12 @@ a{color:inherit;text-decoration:none;}
 </div>
 
 <!-- ============================================================
-     移动端界面
+     手机端界面：单列全屏
      ============================================================ -->
 <div class="ui ui-mobile">
   <header style="display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;flex:none;">
     <a class="ctl" href="/index.html" aria-label="返回主页"><svg class="ico"><use href="#i-home"/></svg></a>
-    <div style="flex:1;min-width:0;text-align:center;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="nav-title">音乐播放器</div>
+    <div class="title-glow" style="flex:1;min-width:0;text-align:center;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="nav-title">音乐播放器</div>
     <button class="ctl" data-role="reload-btn" aria-label="重新获取歌单"><svg class="ico"><use href="#i-refresh"/></svg></button>
   </header>
 
@@ -449,24 +474,25 @@ a{color:inherit;text-decoration:none;}
     </div>
   </div>
 
-  <div style="flex:none;padding:0 26px calc(18px + var(--safe-b));">
-    <h2 style="margin:0;font-size:20px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-title">加载中…</h2>
-    <p style="margin:5px 0 0;font-size:14px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-artist">—</p>
+  <div style="flex:none;padding:0 20px calc(16px + var(--safe-b));">
+    <h2 class="title-glow" style="margin:0;font-size:20px;font-weight:700;line-height:1.3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-title">加载中…</h2>
+    <p class="title-glow" style="margin:5px 0 0;font-size:14px;color:rgba(255,255,255,.72);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-artist">—</p>
 
-    <div style="margin-top:18px;">
+    <div style="margin-top:16px;">
       <div class="progress" data-role="progress-wrap">
         <div class="progress-track"></div>
         <div class="progress-buffer" data-role="buffered"></div>
         <div class="progress-played" data-role="played"></div>
         <div class="progress-thumb" data-role="thumb"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums;margin-top:2px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums;margin-top:2px;">
         <span data-role="current-time">00:00</span>
         <span data-role="duration">00:00</span>
       </div>
     </div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;">
+    <!-- 对称控制行：模式 | 上一首 | 播放 | 下一首 | 列表 -->
+    <div class="ctl-row" style="margin-top:12px;">
       <button class="ctl" data-role="mode-btn" aria-label="切换播放模式">
         <svg class="ico"><use href="#i-repeat" data-role="mode-icon"/></svg>
         <sup class="mode-badge" data-role="mode-badge">1</sup>
@@ -477,10 +503,11 @@ a{color:inherit;text-decoration:none;}
       <button class="ctl" data-role="list-btn" aria-label="打开播放列表"><svg class="ico"><use href="#i-list"/></svg></button>
     </div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;">
+    <!-- 音量（左）与倍速（右）两列对称 -->
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);align-items:center;justify-items:center;margin-top:12px;">
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="color:rgba(255,255,255,.42);display:flex;"><svg class="ico" style="width:17px;height:17px;" data-role="vol-icon"><use href="#i-volume"/></svg></span>
-        <input type="range" class="volume" style="width:84px;" data-role="volume" min="0" max="1" step="0.01" value="0.8" aria-label="音量">
+        <input type="range" class="volume" style="width:84px;" data-role="volume" min="0" max="1" step="0.01" value="1" aria-label="音量">
       </div>
       <div style="position:relative;" data-speed-scope>
         <button class="speed-btn" data-role="speed-btn" aria-label="播放速度" aria-haspopup="true"><span data-role="speed-label">1x</span></button>
@@ -497,11 +524,11 @@ a{color:inherit;text-decoration:none;}
   </div>
 </div>
 
-<!-- ===== 移动端播放列表抽屉 ===== -->
+<!-- ===== 手机端播放列表抽屉 ===== -->
 <div class="drawer-mask" id="drawer-mask" data-role="drawer-mask"></div>
 <div class="drawer" id="drawer">
-  <div style="display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 18px;flex:none;border-bottom:1px solid rgba(255,255,255,.08);">
-    <h3 style="margin:0;font-size:16px;font-weight:700;">播放列表</h3>
+  <div style="display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 18px;flex:none;border-bottom:1px solid rgba(255,255,255,.2);">
+    <h3 class="title-glow" style="margin:0;font-size:16px;font-weight:700;">播放列表</h3>
     <div style="display:flex;align-items:center;gap:12px;">
       <span style="font-size:13px;color:rgba(255,255,255,.45);" data-role="list-count">0 首</span>
       <button class="ctl" style="width:36px;height:36px;" data-role="drawer-close" aria-label="关闭播放列表"><svg class="ico" style="width:18px;height:18px;"><use href="#i-close"/></svg></button>
@@ -524,18 +551,8 @@ a{color:inherit;text-decoration:none;}
      一、可配置项
      ========================================================== */
   // 歌单配置地址：可在页面中通过 window.MUSIC_CONFIG_URL 提前覆盖
+  // 注意：本页不含任何内置歌单，歌单完全由该配置文件提供
   var CONFIG_URL = window.MUSIC_CONFIG_URL || './music.json';
-
-  // 拉不到配置时的兜底演示歌单（不是必须，可删）
-  var FALLBACK = {
-    playlist: [
-      { title: 'Demo Track 01', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/mp1/600/600', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
-      { title: 'Demo Track 02', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/mp2/600/600', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
-      { title: 'Demo Track 03', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/mp3/600/600', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
-      { title: 'Demo Track 04', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/mp4/600/600', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3' },
-      { title: 'Demo Track 05', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/mp5/600/600', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3' }
-    ]
-  };
 
   /* ==========================================================
      二、常量与状态
@@ -603,6 +620,7 @@ a{color:inherit;text-decoration:none;}
   // 关键点：请求地址每次拼接新的时间戳，并显式声明 cache:'no-store'，
   // 双管齐下绕过浏览器内存缓存 / HTTP 缓存 / 中间代理缓存，
   // 保证每次打开页面拿到的都是服务端最新的配置文件。
+  // （仅作用于配置文件本身，其它静态资源仍走正常缓存）
   function fetchConfig() {
     var url = CONFIG_URL + (CONFIG_URL.indexOf('?') > -1 ? '&' : '?') + '_t=' + Date.now();
     return fetch(url, {
@@ -637,23 +655,33 @@ a{color:inherit;text-decoration:none;}
   }
 
   function loadPlaylist(isManual) {
-    var p = fetchConfig().then(function (data) {
+    return fetchConfig().then(function (data) {
       var list = normalize(data);
       if (!list.length) throw new Error('empty');
       return list;
-    }).catch(function (err) {
-      console.warn('[music] 歌单配置获取失败：', err);
-      toast('歌单获取失败，已使用内置演示歌单');
-      return normalize(FALLBACK);
-    });
-
-    return p.then(function (list) {
+    }).then(function (list) {
       playlist = list;
       if (index < 0 || index >= playlist.length) index = 0;
       renderPlaylist();
       renderNowPlaying();
       updateCount();
       if (isManual) toast('歌单已刷新 · 共 ' + playlist.length + ' 首');
+    }).catch(function (err) {
+      console.warn('[music] 歌单配置获取失败：', err);
+      playlist = [];
+      index = -1;
+      coverReadyUrl = null;
+      coverToken++;
+      setCover('');
+      renderPlaylist();
+      each('track-title', function (el) { el.textContent = '暂无歌单'; });
+      each('track-artist', function (el) { el.textContent = '请检查配置文件'; });
+      each('nav-title', function (el) { el.textContent = BASE_TITLE; });
+      each('duration', function (el) { el.textContent = '00:00'; });
+      each('current-time', function (el) { el.textContent = '00:00'; });
+      document.title = BASE_TITLE;
+      updateCount();
+      if (isManual) toast('刷新失败，请检查配置文件地址与格式');
     });
   }
 
@@ -715,8 +743,9 @@ a{color:inherit;text-decoration:none;}
   // 预置音频源：保证首次点击播放按钮即可出声（preload="none"，不会产生额外流量）
   function primeTrack(t) {
     if (audio.getAttribute('src')) return;
-    audio.src = t.src;
+    audio.defaultPlaybackRate = SPEEDS[speedIdx];
     audio.playbackRate = SPEEDS[speedIdx];
+    audio.src = t.src;
     audio.load();
     each('duration', function (el) { el.textContent = t.duration || '00:00'; });
     updateMediaSession(t);
@@ -743,6 +772,7 @@ a{color:inherit;text-decoration:none;}
       coverReadyUrl = null;
       imgs.forEach(function (img) { img.removeAttribute('src'); });
       boxes.forEach(function (b) { b.classList.add('is-ready', 'is-empty'); });
+      if (bg) bg.style.backgroundImage = '';
       return;
     }
     if (url === coverReadyUrl) return;
@@ -833,7 +863,11 @@ a{color:inherit;text-decoration:none;}
   }
 
   function play() {
-    if (index < 0) { loadTrack(0); return; }
+    if (index < 0) {
+      if (playlist.length) loadTrack(0);
+      return;
+    }
+    syncRate();
     var pr = audio.play();
     if (pr && typeof pr.catch === 'function') {
       pr.catch(function (err) {
@@ -845,7 +879,10 @@ a{color:inherit;text-decoration:none;}
   function pause() { audio.pause(); }
 
   function toggle() {
-    if (index < 0) { loadTrack(0); return; }
+    if (index < 0) {
+      if (playlist.length) loadTrack(0);
+      return;
+    }
     if (audio.paused) play(); else pause();
   }
 
@@ -887,9 +924,14 @@ a{color:inherit;text-decoration:none;}
     document.title = t.title + ' - ' + t.artist + ' | ' + BASE_TITLE;
     setCover(t.cover);
 
+    // 关键：load() 按规范会把 playbackRate 重置为 defaultPlaybackRate，
+    // 所以必须先写 defaultPlaybackRate，再让 load() 生效，保证倍速与界面显示一致。
+    var rate = SPEEDS[speedIdx];
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
     audio.src = t.src;
-    audio.playbackRate = SPEEDS[speedIdx]; // src 变化后倍速会被重置，这里补回
     audio.load();
+    syncRate();
     play();
 
     renderPlaylist();
@@ -897,6 +939,13 @@ a{color:inherit;text-decoration:none;}
     updateMediaSession(t);
   }
 
+  // 倍速一致性兜底：某些浏览器在换源 / 加载时会偷偷把倍速打回 1
+  function syncRate() {
+    var v = SPEEDS[speedIdx];
+    if (Math.abs(audio.playbackRate - v) > 1e-6) {
+      audio.playbackRate = v;
+    }
+  }
   function scrollToCurrent() {
     each('playlist', function (box) {
       if (!box.offsetParent) return;
@@ -962,7 +1011,11 @@ a{color:inherit;text-decoration:none;}
     speedIdx = ((i % n) + n) % n;
     var v = SPEEDS[speedIdx];
 
+    // 双写：defaultPlaybackRate 决定后续 load() 的基准值，
+    // playbackRate 决定当前这一首的即时速度；两者一致才能保证显示 = 实际。
+    audio.defaultPlaybackRate = v;
     audio.playbackRate = v;
+
     each('speed-label', function (el) { el.textContent = v + 'x'; });
     $$('.speed-item').forEach(function (el) {
       var active = Number(el.getAttribute('data-speed')) === v;
@@ -1010,7 +1063,7 @@ a{color:inherit;text-decoration:none;}
   }
 
   /* ==========================================================
-     十三、移动端播放列表抽屉
+     十三、手机端播放列表抽屉
      ========================================================== */
   function setDrawer(open) {
     var drawer = document.getElementById('drawer');
@@ -1074,7 +1127,7 @@ a{color:inherit;text-decoration:none;}
     on('drawer-close', 'click', function () { setDrawer(false); });
     on('drawer-mask', 'click', function () { setDrawer(false); });
 
-    // 键盘快捷键（桌面端）
+    // 键盘快捷键（电脑端）
     document.addEventListener('keydown', function (ev) {
       var tag = (ev.target && ev.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -1088,12 +1141,14 @@ a{color:inherit;text-decoration:none;}
 
   function bindAudio() {
     audio.addEventListener('play', function () { setPlayingUI(true); });
-    audio.addEventListener('playing', function () { errStreak = 0; setPlayingUI(true); });
+    audio.addEventListener('playing', function () { errStreak = 0; setPlayingUI(true); syncRate(); });
     audio.addEventListener('pause', function () { setPlayingUI(false); });
     audio.addEventListener('loadedmetadata', onMeta);
     audio.addEventListener('durationchange', onMeta);
+    audio.addEventListener('seeked', syncRate);
 
     function onMeta() {
+      syncRate();
       var d = audio.duration;
       if (!d || !isFinite(d)) return;
       each('duration', function (el) { el.textContent = fmtTime(d); });
@@ -1148,7 +1203,7 @@ a{color:inherit;text-decoration:none;}
     var s = parseInt(restore('mp_speed'), 10);
     if (s >= 0 && s < SPEEDS.length) speedIdx = s;
     var v = parseFloat(restore('mp_vol'));
-    if (!(v >= 0 && v <= 1)) v = 0.8;
+    if (!(v >= 0 && v <= 1)) v = 1;
 
     audio.volume = v;
 
