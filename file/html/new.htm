@@ -202,14 +202,10 @@
         .md-rendered h1 { font-size: 1.6rem; }
         .md-rendered h2 { font-size: 1.4rem; }
         .md-rendered h3 { font-size: 1.2rem; }
-        .md-rendered h1:first-child, .md-rendered h2:first-child,
-        .md-rendered h3:first-child { margin-top: 0; }
         .md-rendered ul, .md-rendered ol {
             padding-left: 1.6rem;
             margin-bottom: 1rem;
         }
-        .md-rendered ul { list-style: disc; }
-        .md-rendered ol { list-style: decimal; }
         .md-rendered li { margin-bottom: 0.35rem; }
         .md-rendered blockquote {
             margin: 1rem 0;
@@ -259,6 +255,18 @@
             border-top: 1px solid rgba(0,0,0,0.15);
             margin: 1.5rem 0;
         }
+        /* 列表符号明确保留 */
+        .md-rendered ul { list-style: disc; }
+        .md-rendered ol { list-style: decimal; }
+        /* 加载中 / 加载失败提示 */
+        .md-loading { opacity: 0.55; }
+        .md-error {
+            color: #b91c1c;
+            background: rgba(255,255,255,0.35);
+            border-left: 4px solid #dc2626;
+            border-radius: 4px;
+            padding: 0.6rem 0.9rem;
+        }
         /* 代码块文字不加重高光，避免糊 */
         .md-rendered pre, .md-rendered pre *,
         .md-rendered code, .md-rendered code * {
@@ -272,32 +280,7 @@
         <a href="index.html" class="standalone-home-link">
             <i class="fas fa-arrow-left"></i> 返回主页
         </a>
-        <h2 class="section-title">关于我</h2>
-
-        <!-- 以下 .prose-custom 内为 Markdown 文本：改内容即可，不要加 <p>/<br> 等标签 -->
-        <div class="prose-custom">
-            **个人资料**
-
-            - 中文名 带着企鹅去南极
-            - 性别 男
-            - 故乡 中国-湖南
-            - 星座 水瓶座
-            - 邮箱 shenyutinglllwuyu@163.com
-            - 哔哩哔哩 [@偷瓜小母牛](https://space.bilibili.com/393315783)
-
-            **为什么要叫带着企鹅去南极？**
-
-            因为不知道给自己的QQ昵称起什么，而当时在QQ软件的宣传页面看到了"带着企鹅去南极"这么一个名字，于是就一直用下来了。
-        </div>
-
-        <h2 class="section-title" style="margin-top:2rem;">关于本站</h2>
-
-        <div class="prose-custom">
-            # 带着企鹅去南极の个人主页
-
-            Copyright © 2026 shenyutinglllwuyu. All Rights Reserved.
-        </div>
-
+        <div class="prose-custom" data-md="/file/markdown/about.md"></div>
         <div class="image-grid">
             <img src="https://t.alcy.cc/ycy" alt="装饰性背景图片">
         </div>
@@ -315,6 +298,7 @@
             document.title = '关于 - 带着企鹅去南极';
         }
 
+        /* ===== iframe 高度自适应 ===== */
         let lastNotifiedHeight = 0;
         let resizeTimer = null;
         const notifyParentResize = () => {
@@ -338,6 +322,121 @@
             }, 50);
         };
 
+        /* ===== 加载 .md 文件并渲染为 Markdown ===== */
+        (function initMarkdown() {
+            const hasMarked = typeof marked !== 'undefined';
+            const hasHljs = typeof hljs !== 'undefined';
+            const hasPurify = typeof DOMPurify !== 'undefined';
+
+            if (!hasMarked) {
+                console.warn('[markdown] marked 未加载，无法渲染 Markdown。');
+                return;
+            }
+
+            // 净化白名单：锁定列表/标题/强调/代码/表格结构，避免 - 圆点被清洗
+            const SANITIZE_CONFIG = {
+                ALLOWED_TAGS: [
+                    'p', 'br', 'hr',
+                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                    'ul', 'ol', 'li',
+                    'strong', 'b', 'em', 'i', 'del', 's',
+                    'code', 'pre', 'blockquote',
+                    'a', 'img',
+                    'table', 'thead', 'tbody', 'tr', 'th', 'td',
+                    'span', 'div'
+                ],
+                ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'target', 'rel', 'class']
+            };
+
+            // 归一化：去掉 BOM、统一换行、清掉行首全角空格（全角空格不构成 Markdown 缩进）
+            const normalizeMarkdown = (text) => {
+                return text
+                    .replace(/^\uFEFF/, '')
+                    .replace(/\r\n?/g, '\n')
+                    .split('\n')
+                    .map((line) => line
+                        .replace(/^[\u3000]+/, '')                     // 行首全角空格 -> 删除
+                        .replace(/^ {4,}/, (m) => m.slice(0, 3))       // 超过 3 个半角空格 -> 压到 3
+                    )
+                    .join('\n');
+            };
+
+            // marked 配置：v4 及以下支持 highlight 选项，v5+ 由 hljs.highlightElement 处理
+            const markedOptions = { gfm: true, breaks: true };
+            if (hasHljs && typeof marked.getDefaults === 'function' &&
+                'highlight' in marked.getDefaults()) {
+                markedOptions.highlight = function (code, lang) {
+                    try {
+                        if (lang && hljs.getLanguage(lang)) {
+                            return hljs.highlight(code, { language: lang }).value;
+                        }
+                        return hljs.highlightAuto(code).value;
+                    } catch (e) {
+                        return code;
+                    }
+                };
+            }
+            marked.setOptions(markedOptions);
+
+            const renderMarkdown = (text) => {
+                let html = marked.parse(normalizeMarkdown(text));
+                if (hasPurify) {
+                    html = DOMPurify.sanitize(html, SANITIZE_CONFIG);
+                }
+                return html;
+            };
+
+            // 渲染后的收尾处理：外链新窗口、代码高亮、图片高度监听
+            const enhance = (el) => {
+                el.querySelectorAll('a[href^="http"]').forEach((a) => {
+                    a.setAttribute('target', '_blank');
+                    a.setAttribute('rel', 'noopener noreferrer');
+                });
+                if (hasHljs) {
+                    el.querySelectorAll('pre code').forEach((block) => {
+                        hljs.highlightElement(block);
+                    });
+                }
+                el.querySelectorAll('img').forEach((img) => {
+                    if (!img.complete) {
+                        img.addEventListener('load', notifyParentResize);
+                        img.addEventListener('error', notifyParentResize);
+                    }
+                });
+            };
+
+            const loadMarkdownContainers = async () => {
+                const targets = Array.from(document.querySelectorAll('.prose-custom[data-md]'));
+                await Promise.all(targets.map(async (el) => {
+                    const file = el.getAttribute('data-md');
+                    if (!file) return;
+                    el.classList.add('md-loading');
+                    try {
+                        const res = await fetch(encodeURI(file), { cache: 'no-cache' });
+                        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
+                        const text = await res.text();
+                        el.innerHTML = renderMarkdown(text);
+                        el.classList.remove('md-loading');
+                        el.classList.add('md-rendered');
+                        enhance(el);
+                    } catch (err) {
+                        el.classList.remove('md-loading');
+                        el.innerHTML = '<p class="md-error">Markdown 文件加载失败：' +
+                            file + '（请通过 HTTP 服务访问页面，并确认该 .md 与页面在同一目录）</p>';
+                        console.warn('[markdown] 加载失败：', file, err);
+                    }
+                }));
+                notifyParentResize();
+                setTimeout(notifyParentResize, 300);
+            };
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', loadMarkdownContainers);
+            } else {
+                loadMarkdownContainers();
+            }
+        })();
+
         window.addEventListener('message', (e) => {
             const data = e.data || {};
             if (data.type === 'request-resize') {
@@ -346,10 +445,10 @@
             }
         });
 
-        // 原页面无 #about-page-back-btn 元素时直接绑定会抛错并中断后续脚本，这里做存在性保护
-        const aboutBackBtn = document.getElementById('about-page-back-btn');
-        if (aboutBackBtn) {
-            aboutBackBtn.addEventListener('click', (e) => {
+        // 原页面并无该按钮，存在才绑定，避免抛错中断后续逻辑
+        const backBtn = document.getElementById('about-page-back-btn');
+        if (backBtn) {
+            backBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 if (isInIframe) {
                     try { parent.postMessage({ type: 'back-to-dynamic' }, '*'); } catch(err){}
@@ -372,83 +471,6 @@
             setTimeout(notifyParentResize, 800);
         });
         window.addEventListener('resize', notifyParentResize);
-
-        /* ===== Markdown 渲染：把 .prose-custom 里的 Markdown 文本转成 HTML ===== */
-        (function initMarkdown() {
-            if (typeof marked === 'undefined') {
-                console.warn('[markdown] marked 未加载，跳过渲染');
-                return;
-            }
-
-            marked.setOptions({ gfm: true, breaks: true });
-
-            // 预处理：清掉 HTML 排版缩进与行首全角空格，保证 # / - / > 落在行首被识别
-            const normalizeMarkdown = (text) => {
-                const indentOf = (line) => ((line.match(/^[ \t]*/) || [''])[0]).length;
-                let lines = String(text).replace(/\r\n?/g, '\n').split('\n');
-                // 行首全角空格（U+3000）在 Markdown 里不算缩进，会挡住 # / -，先去掉
-                lines = lines.map((line) => line.replace(/^\u3000+/, ''));
-                // 去掉源码统一缩进（空行不参与计算）
-                const nonEmpty = lines.filter((line) => line.trim() !== '');
-                const base = nonEmpty.length ? Math.min.apply(null, nonEmpty.map(indentOf)) : 0;
-                let out = lines.map((line) => line.slice(base)).join('\n');
-                // 容错：把超过 3 个空格的行首缩进压到 3，避免被当成代码块
-                out = out.split('\n').map((line) => {
-                    const indent = indentOf(line);
-                    return indent > 3 ? '   ' + line.slice(indent) : line;
-                }).join('\n');
-                return out.replace(/^\n+/, '').replace(/\n+$/, '');
-            };
-
-            // 只渲染确实像 Markdown 的块
-            const looksLikeMarkdown = (text) =>
-                /(^|\n)[ ]{0,3}(#{1,6}[ \t]|[-*+][ \t]|\d+\.[ \t]|>[ \t]|```|\|)/.test(text);
-
-            // 显式白名单：锁死标题、列表、代码、表格结构，确保 - 圆点不被清洗
-            const SANITIZE_CONFIG = {
-                ALLOWED_TAGS: [
-                    'p', 'br', 'hr',
-                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-                    'ul', 'ol', 'li',
-                    'strong', 'b', 'em', 'i', 'del', 's',
-                    'code', 'pre', 'blockquote',
-                    'a', 'img',
-                    'table', 'thead', 'tbody', 'tr', 'th', 'td',
-                    'span'
-                ],
-                ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'target', 'rel', 'class']
-            };
-
-            document.querySelectorAll('.prose-custom').forEach((el) => {
-                const markdownText = normalizeMarkdown(el.textContent || '');
-                if (!looksLikeMarkdown(markdownText)) return;
-
-                let html = marked.parse(markdownText);
-                if (typeof DOMPurify !== 'undefined') {
-                    html = DOMPurify.sanitize(html, SANITIZE_CONFIG);
-                } else {
-                    console.warn('[markdown] DOMPurify 未加载，已跳过净化');
-                }
-                el.innerHTML = html;
-                el.classList.add('md-rendered');
-
-                // 外链新窗口打开
-                el.querySelectorAll('a[href^="http"]').forEach((a) => {
-                    a.setAttribute('target', '_blank');
-                    a.setAttribute('rel', 'noopener noreferrer');
-                });
-
-                // 代码高亮
-                if (typeof hljs !== 'undefined') {
-                    el.querySelectorAll('pre code').forEach((block) => {
-                        hljs.highlightElement(block);
-                    });
-                }
-            });
-
-            // 渲染改变了内容高度，通知父窗口重新测量
-            notifyParentResize();
-        })();
     </script>
 </body>
 </html>
