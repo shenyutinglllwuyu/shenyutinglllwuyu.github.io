@@ -546,12 +546,7 @@ a{color:inherit;text-decoration:none;}
   /* ==========================================================
      一、可配置项
      ========================================================== */
-  // 歌单配置地址：沿用老版本位置（页面上一级 javascript 目录里的脚本）。
-  // 也可在页面中提前写 window.MUSIC_CONFIG_URL 覆盖。
-  // 本页不含任何内置歌单，歌单完全由该配置文件提供。
-  var CONFIG_URL = window.MUSIC_CONFIG_URL || '../javascript/app.js';
-  // 兜底：主地址取不到歌单时，依次再试这几个常见位置（json 与 js 都支持）
-  var CONFIG_FALLBACKS = ['./music.json', '/file/music.json', '../json/music.json'];
+  var CONFIG_URL = window.MUSIC_CONFIG_URL || '/file/json/playlist.json';
 
   /* ==========================================================
      二、常量与状态
