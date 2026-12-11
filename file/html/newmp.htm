@@ -45,7 +45,7 @@ a{color:inherit;text-decoration:none;}
 .ico{width:20px;height:20px;display:block;flex:none;}
 
 /* 核心文字高光（沿用老版本 title-glow） */
-.title-glow#{text-shadow:0 0 10px rgba(255,255,255,.5), 0 0 20px rgba(255,255,255,.3);}
+.title-glow{text-shadow:0 0 10px rgba(255,255,255,.5), 0 0 20px rgba(255,255,255,.3);}
 
 /* 细滚动条（老版本为白色半透明） */
 .scroll-thin{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) rgba(255,255,255,.1);}
@@ -63,7 +63,7 @@ a{color:inherit;text-decoration:none;}
 }
 
 /* ============================================================
-   动态背景：默认紫蓝渐变兜底
+   动态背景：默认紫蓝渐变兜底；播放时用封面图当背景，磨砂参数与老版本一致
    ============================================================ */
 .bg-layer{
   position:fixed;inset:0;z-index:0;
@@ -72,11 +72,7 @@ a{color:inherit;text-decoration:none;}
   background-size:cover;background-position:center;
   filter:blur(20px) brightness(.6);
   transform:scale(1.1);
-  transition:background-image .8s ease;
-}
-.bg-veil{
-  position:fixed;inset:0;z-index:1;
-  background:linear-gradient(180deg,rgba(17,24,39,.28) 0%,rgba(17,24,39,.62) 100%);
+  transition:background-image 1s ease-in-out;
 }
 
 /* ============================================================
@@ -188,17 +184,17 @@ a{color:inherit;text-decoration:none;}
 .ctl .ico{width:21px;height:21px;}
 .ctl.is-active{color:var(--accent);}
 
-/* 播放按钮：白底深色图标，hover 粉色（沿用老版本） */
+/* 播放按钮：沿用老版本样式（白底深色图标 + 普通投影，悬停粉色并轻微放大） */
 .ctl-play{
-  width:62px;height:62px;border-radius:50%;flex:none;
+  width:64px;height:64px;border-radius:50%;flex:none;
   display:flex;align-items:center;justify-content:center;
   background:#fff;color:#111827;
-  box-shadow:0 10px 28px rgba(236,72,153,.3);
-  transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
+  box-shadow:0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.1);
+  transition:transform .2s ease,background .2s ease;
 }
-.ctl-play:hover{background:#fce7f3;transform:scale(1.06);box-shadow:0 14px 34px rgba(236,72,153,.42);}
+.ctl-play:hover{background:#fce7f3;transform:scale(1.05);}
 .ctl-play:active{transform:scale(.96);}
-.ctl-play .ico{width:24px;height:24px;}
+.ctl-play .ico{width:24px;height:24px;margin-left:3px;}
 
 .mode-badge{
   position:absolute;top:3px;right:5px;font-size:10px;font-weight:800;line-height:1;
@@ -367,7 +363,6 @@ a{color:inherit;text-decoration:none;}
 
 <!-- ===== 动态背景 ===== -->
 <div class="bg-layer" id="bg-layer"></div>
-<div class="bg-veil"></div>
 
 <!-- ============================================================
      电脑端界面：左播放器 + 右常驻歌单
@@ -550,9 +545,12 @@ a{color:inherit;text-decoration:none;}
   /* ==========================================================
      一、可配置项
      ========================================================== */
-  // 歌单配置地址：可在页面中通过 window.MUSIC_CONFIG_URL 提前覆盖
-  // 注意：本页不含任何内置歌单，歌单完全由该配置文件提供
-  var CONFIG_URL = window.MUSIC_CONFIG_URL || './music.json';
+  // 歌单配置地址：沿用老版本位置（页面上一级 javascript 目录里的脚本）。
+  // 也可在页面中提前写 window.MUSIC_CONFIG_URL 覆盖。
+  // 本页不含任何内置歌单，歌单完全由该配置文件提供。
+  var CONFIG_URL = window.MUSIC_CONFIG_URL || '../javascript/app.js';
+  // 兜底：主地址取不到歌单时，依次再试这几个常见位置（json 与 js 都支持）
+  var CONFIG_FALLBACKS = ['./music.json', '/file/music.json', '../json/music.json'];
 
   /* ==========================================================
      二、常量与状态
@@ -615,20 +613,102 @@ a{color:inherit;text-decoration:none;}
   function restore(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
   /* ==========================================================
-     四、歌单配置拉取（强制不吃缓存）
+     四、歌单配置拉取（强制不吃缓存，支持 json / js 两种配置）
      ========================================================== */
   // 关键点：请求地址每次拼接新的时间戳，并显式声明 cache:'no-store'，
   // 双管齐下绕过浏览器内存缓存 / HTTP 缓存 / 中间代理缓存，
   // 保证每次打开页面拿到的都是服务端最新的配置文件。
   // （仅作用于配置文件本身，其它静态资源仍走正常缓存）
-  function fetchConfig() {
-    var url = CONFIG_URL + (CONFIG_URL.indexOf('?') > -1 ? '&' : '?') + '_t=' + Date.now();
-    return fetch(url, {
+
+  // 空对象桩：执行老配置脚本时防止它去操作页面，避免产生副作用
+  function nullObj(store) {
+    var f = function () { return nullObj(); };
+    try {
+      return new Proxy(f, {
+        get: function (t, k) {
+          if (store && Object.prototype.hasOwnProperty.call(store, k)) return store[k];
+          if (k === 'length') return 0;
+          if (k === 'then') return undefined;
+          if (k === 'toString' || k === 'valueOf' || k === Symbol.toPrimitive) {
+            return function () { return ''; };
+          }
+          return nullObj();
+        },
+        set: function (t, k, v) {
+          if (store) store[k] = v;
+          return true;
+        },
+        apply: function () { return nullObj(); }
+      });
+    } catch (e) { return f; }
+  }
+
+  // 从 JS 配置文件里取出歌单：把脚本放进函数作用域执行，再收集常见的歌单变量
+  function playlistFromScript(text) {
+    var names = ['playlist', 'musicList', 'musiclist', 'songList', 'songlist',
+                 'songs', 'musics', 'tracks', 'list', 'musicData', 'data', 'config'];
+    var probe = 'var o={};' + names.map(function (n) {
+      return 'try{if(typeof ' + n + '!=="undefined"&&' + n + ')o["' + n + '"]=' + n + ';}catch(e){}';
+    }).join('') + 'return o;';
+    var store = {};
+    try {
+      var fn = new Function('window', 'document', 'console', 'navigator', 'location', 'setTimeout',
+                            text + '\n' + probe);
+      var o = fn(nullObj(store), nullObj(), console, nullObj(), nullObj(), function () {}) || {};
+      var all = {}, i, k, v, a;
+      for (k in o) { all[k] = o[k]; }
+      for (k in store) { all[k] = store[k]; }
+      for (i = 0; i < names.length; i++) {
+        v = all[names[i]];
+        if (Array.isArray(v) && v.length) return v;
+        if (v && typeof v === 'object' && Array.isArray(v.playlist) && v.playlist.length) {
+          return v.playlist;
+        }
+      }
+      for (k in all) {
+        a = all[k];
+        if (Array.isArray(a) && a.length && a[0] && typeof a[0] === 'object' &&
+            (a[0].src || a[0].url || a[0].audio || a[0].music || a[0].path)) {
+          return a;
+        }
+        if (a && !Array.isArray(a) && typeof a === 'object' &&
+            Array.isArray(a.playlist) && a.playlist.length) {
+          return a.playlist;
+        }
+      }
+    } catch (e) {
+      console.warn('[music] 脚本配置解析失败：', e);
+    }
+    return null;
+  }
+
+  // 读取单个地址的配置：json 走 JSON 解析，js 走脚本提取
+  function fetchConfig(url) {
+    var u = url + (url.indexOf('?') > -1 ? '&' : '?') + '_t=' + Date.now();
+    return fetch(u, {
       cache: 'no-store',
       credentials: 'same-origin'
     }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
+      return res.text();
+    }).then(function (text) {
+      if (/\.json(\?|$)/i.test(url)) return JSON.parse(text);
+      var fromScript = playlistFromScript(text);
+      if (fromScript) return fromScript;
+      return JSON.parse(text);
+    });
+  }
+
+  // 逐个尝试配置地址：主地址取不到歌单时，自动再试兜底地址
+  function tryConfig(i) {
+    var urls = [CONFIG_URL].concat(CONFIG_FALLBACKS);
+    if (i >= urls.length) return Promise.reject(new Error('empty'));
+    return fetchConfig(urls[i]).then(function (data) {
+      var list = normalize(data);
+      if (list.length) return list;
+      return tryConfig(i + 1);
+    }, function () {
+      return tryConfig(i + 1);
     });
   }
 
@@ -655,11 +735,7 @@ a{color:inherit;text-decoration:none;}
   }
 
   function loadPlaylist(isManual) {
-    return fetchConfig().then(function (data) {
-      var list = normalize(data);
-      if (!list.length) throw new Error('empty');
-      return list;
-    }).then(function (list) {
+    return tryConfig(0).then(function (list) {
       playlist = list;
       if (index < 0 || index >= playlist.length) index = 0;
       renderPlaylist();
@@ -972,7 +1048,6 @@ a{color:inherit;text-decoration:none;}
       el.setAttribute('aria-label', '播放模式：' + m.label);
     });
 
-    store('mp_mode', modeIdx);
     if (!silent) toast(m.label);
   }
 
@@ -1115,7 +1190,6 @@ a{color:inherit;text-decoration:none;}
       var v = Math.max(0, Math.min(1, Number(ev.target.value)));
       audio.volume = v;
       applyVolumeUI(v);
-      store('mp_vol', v);
       if (v > 0) audio.muted = false;
     });
 
@@ -1197,13 +1271,12 @@ a{color:inherit;text-decoration:none;}
      十五、初始化
      ========================================================== */
   function init() {
-    // 恢复本地偏好（只存偏好，不存歌单配置）
-    var m = parseInt(restore('mp_mode'), 10);
-    if (m >= 0 && m < MODES.length) modeIdx = m;
+    // 音量固定 100%、播放模式固定「列表循环」：不再从本地记忆恢复，
+    // 每次打开都是这两个默认状态；倍速仍保留本地记忆，方便继续听。
+    modeIdx = 0;
     var s = parseInt(restore('mp_speed'), 10);
     if (s >= 0 && s < SPEEDS.length) speedIdx = s;
-    var v = parseFloat(restore('mp_vol'));
-    if (!(v >= 0 && v <= 1)) v = 1;
+    var v = 1;
 
     audio.volume = v;
 
