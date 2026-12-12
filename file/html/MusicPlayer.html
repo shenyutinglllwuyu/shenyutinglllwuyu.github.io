@@ -553,7 +553,11 @@ a{color:inherit;text-decoration:none;}
   // 导致整个初始化中断、歌单永远加载不出来。
   var CONFIG_FALLBACKS = [
     '/file/json/playlist.json',
-    '../json/playlist.json'
+    '../json/playlist.json',
+    './playlist.json',
+    './music.json',
+    '/file/music.json',
+    '../json/music.json'
   ];
 
   /* ==========================================================
@@ -584,6 +588,13 @@ a{color:inherit;text-decoration:none;}
   var errStreak = 0;
   var toastTimer = null;
   var reloading = false;
+
+  // 切歌控制：loadToken 标识“当前有效的那一次加载”，旧的一次自动作废；
+  // pendingPlay 记录用户的播放意图（暂停时要清掉，避免被自动拉起）；
+  // waitTimer 是“等就绪”的兜底定时器。
+  var loadToken = 0;
+  var pendingPlay = false;
+  var waitTimer = null;
 
   /* ==========================================================
      三、通用工具
@@ -755,7 +766,7 @@ a{color:inherit;text-decoration:none;}
       renderPlaylist();
       renderNowPlaying();
       updateCount();
-      if (isManual) toast('歌单已刷新 · 共 ' + playlist.length + ' 首');
+      if (isManual) toast('歌单已更新');
     }).catch(function (err) {
       console.warn('[music] 歌单配置获取失败：', err);
       playlist = [];
@@ -765,13 +776,13 @@ a{color:inherit;text-decoration:none;}
       setCover('');
       renderPlaylist();
       each('track-title', function (el) { el.textContent = '暂无歌单'; });
-      each('track-artist', function (el) { el.textContent = '请检查配置文件'; });
+      each('track-artist', function (el) { el.textContent = '点刷新可重试'; });
       each('nav-title', function (el) { el.textContent = BASE_TITLE; });
       each('duration', function (el) { el.textContent = '00:00'; });
       each('current-time', function (el) { el.textContent = '00:00'; });
       document.title = BASE_TITLE;
       updateCount();
-      if (isManual) toast('刷新失败，请检查配置文件地址与格式');
+      if (isManual) toast('歌单加载失败，请重试');
     });
   }
 
@@ -785,7 +796,7 @@ a{color:inherit;text-decoration:none;}
   function renderPlaylist() {
     if (!playlist.length) {
       each('playlist', function (box) {
-        box.innerHTML = '<div class="list-empty">歌单暂无内容<br>请检查配置文件的地址与格式</div>';
+        box.innerHTML = '<div class="list-empty">暂无歌曲</div>';
       });
       return;
     }
@@ -1004,23 +1015,36 @@ a{color:inherit;text-decoration:none;}
       if (playlist.length) loadTrack(0);
       return;
     }
+    pendingPlay = true;
     syncRate();
     var pr = audio.play();
     if (pr && typeof pr.catch === 'function') {
       pr.catch(function (err) {
-        toast('播放失败：' + (err && err.message ? err.message : '浏览器可能拦截了自动播放'));
+        // 切歌 / 暂停把这次播放请求打断（AbortError）属于正常现象，不弹提示
+        if (err && err.name === 'AbortError') return;
+        pendingPlay = false;
+        setPlayingUI(false);
+        toast('播放失败，请重试');
       });
     }
   }
 
-  function pause() { audio.pause(); }
+  // 暂停：一并取消「等就绪后自动播放」的待办，避免暂停后又被自动拉起
+  function pause() {
+    pendingPlay = false;
+    clearTimeout(waitTimer);
+    audio.pause();
+  }
 
   function toggle() {
     if (index < 0) {
       if (playlist.length) loadTrack(0);
       return;
     }
-    if (audio.paused) play(); else pause();
+    // 判断依据要看“意图”而不只是当前是否出声：
+    // 切歌后音频可能还在加载（此时 audio.paused 仍为 true），
+    // 若只看 audio.paused，用户按暂停会被当成播放，出现“按了没反应”。
+    if (pendingPlay || !audio.paused) pause(); else play();
   }
 
   function prevTrack() {
@@ -1047,6 +1071,7 @@ a{color:inherit;text-decoration:none;}
     var n = playlist.length;
     index = ((i % n) + n) % n;
     var t = playlist[index];
+    var token = ++loadToken;
 
     // 切歌先清零进度，避免残留上一首的进度条
     isSeeking = false;
@@ -1066,14 +1091,67 @@ a{color:inherit;text-decoration:none;}
     var rate = SPEEDS[speedIdx];
     audio.defaultPlaybackRate = rate;
     audio.playbackRate = rate;
+
+    // 切歌前先彻底结束上一首的加载：removeAttribute('src') + load() 会中止
+    // 上一首仍在进行的网络请求并释放连接。少了这一步，上一首的请求会继续占着
+    // 连接不放，下一首的请求只能排队等待，表现就是“切过去一直转、放不出声”。
+    clearTimeout(waitTimer);
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+
+    // 预载策略需要临时放开：preload="none" 时浏览器不会真的去取媒体数据，
+    // canplay 也就永远不触发，改成“就绪后再播放”就会一直等不到事件。
+    // 首屏预置（primeTrack）仍保持 none，不产生额外流量。
+    audio.preload = 'auto';
+    pendingPlay = true;
     audio.src = t.src;
     audio.load();
     syncRate();
-    play();
+    startWhenReady(token);
+    // 等待加载期间就让按钮显示为“暂停”，表示这一首正在准备播放
+    setPlayingUI(true);
 
     renderPlaylist();
     scrollToCurrent();
     updateMediaSession(t);
+  }
+
+  // 等音频真正可以播放后再调用 play()。
+  // 如果刚挂上地址、readyState 还是 0 就直接 play()，连续快速切歌时很容易
+  // 一直停在 pending 状态；改为由 canplay 驱动，并用 loadToken 让过期的那次
+  // 等待自动作废，保证最终响起的只有用户最后选中的那一首。
+  function startWhenReady(token) {
+    var done = false;
+    clearTimeout(waitTimer);
+
+    function fire() {
+      if (done) return;
+      done = true;
+      clearTimeout(waitTimer);
+      audio.removeEventListener('canplay', fire);
+      audio.removeEventListener('loadeddata', fire);
+      if (token !== loadToken) return;   // 已经切到别的歌，本次作废
+      if (!pendingPlay) return;          // 等待期间用户按了暂停
+      syncRate();
+      var pr = audio.play();
+      if (pr && typeof pr.catch === 'function') {
+        pr.catch(function (err) {
+          if (err && err.name === 'AbortError') return;  // 已被更新的一次切歌取代
+          pendingPlay = false;
+          setPlayingUI(false);
+        });
+      }
+    }
+
+    audio.addEventListener('canplay', fire);
+    audio.addEventListener('loadeddata', fire);
+
+    // 兜底：4 秒仍未就绪就重新拉一次，避免个别请求被挂起后一直无响应
+    waitTimer = setTimeout(function () {
+      if (token !== loadToken || done) return;
+      audio.load();
+    }, 4000);
   }
 
   // 倍速一致性兜底：某些浏览器在换源 / 加载时会偷偷把倍速打回 1
@@ -1127,6 +1205,7 @@ a{color:inherit;text-decoration:none;}
     }
     if (mode === 'order') {            // 顺序播放：最后一首播完即停
       if (index >= playlist.length - 1) {
+        pendingPlay = false;
         setPlayingUI(false);
         each('played', function (el) { el.style.width = '100%'; });
         each('thumb', function (el) { el.style.left = '100%'; });
@@ -1277,7 +1356,12 @@ a{color:inherit;text-decoration:none;}
   function bindAudio() {
     audio.addEventListener('play', function () { setPlayingUI(true); syncBg(); });
     audio.addEventListener('playing', function () { errStreak = 0; setPlayingUI(true); syncRate(); syncBg(); });
-    audio.addEventListener('pause', function () { setPlayingUI(false); syncBg(); });
+    audio.addEventListener('pause', function () {
+      // 切歌时我们自己调用的 pause() 会异步补发一次 pause 事件，
+      // 此时「播放意图」还在，不能把界面打回暂停态
+      if (pendingPlay) { syncBg(); return; }
+      setPlayingUI(false); syncBg();
+    });
     audio.addEventListener('loadedmetadata', onMeta);
     audio.addEventListener('durationchange', onMeta);
     audio.addEventListener('seeked', syncRate);
@@ -1314,18 +1398,25 @@ a{color:inherit;text-decoration:none;}
     audio.addEventListener('ended', function () { syncBg(); onEnded(); });
 
     audio.addEventListener('error', function () {
-      if (!audio.src) return;
+      // 切歌时主动释放旧音频源（removeAttribute + load）不算出错，这里要放行
+      if (!audio.src || !audio.error) return;
       syncBg();
       errStreak++;
       var name = playlist[index] ? playlist[index].title : '当前歌曲';
       if (errStreak >= 3) {
-        toast('连续多首加载失败，请检查音频地址是否可访问');
+        pendingPlay = false;
+        setPlayingUI(false);
+        toast('多首歌曲无法播放，请检查音频文件');
         return;
       }
-      toast('「' + name + '」加载失败，已自动跳过');
+      toast('「' + name + '」无法播放，已跳过');
+      var token = loadToken;
       var mode = MODES[modeIdx].key;
       var nextI = (mode === 'shuffle' && playlist.length > 1) ? randomIndex() : index + 1;
-      setTimeout(function () { loadTrack(nextI); }, 700);
+      setTimeout(function () {
+        if (token !== loadToken) return;   // 期间用户已手动切歌，不再自动跟进
+        loadTrack(nextI);
+      }, 700);
     });
   }
 
