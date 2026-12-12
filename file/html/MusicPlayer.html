@@ -766,7 +766,7 @@ a{color:inherit;text-decoration:none;}
       renderPlaylist();
       renderNowPlaying();
       updateCount();
-      if (isManual) toast('歌单已更新');
+      if (isManual) toast('歌单已刷新 · 共 ' + playlist.length + ' 首');
     }).catch(function (err) {
       console.warn('[music] 歌单配置获取失败：', err);
       playlist = [];
