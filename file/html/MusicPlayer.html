@@ -334,7 +334,8 @@ a{color:inherit;text-decoration:none;}
 
 /* 正在播放的跳动条 */
 .eq{display:inline-flex;align-items:flex-end;gap:2px;height:13px;}
-.eq i{display:block;width:2px;border-radius:1px;background:var(--accent);transform-origin:bottom;animation:eqbar .85s ease-in-out infinite;}
+.eq i{display:block;width:2px;border-radius:1px;background:var(--accent);transform-origin:bottom;animation:eqbar .85s ease-in-out infinite;animation-play-state:paused;}
+.eq.is-playing i{animation-play-state:running;}
 .eq i:nth-child(1){height:58%;}
 .eq i:nth-child(2){height:100%;animation-delay:.18s;}
 .eq i:nth-child(3){height:44%;animation-delay:.36s;}
@@ -910,6 +911,11 @@ a{color:inherit;text-decoration:none;}
         });
       });
     });
+     
+    var playingNow = pendingPlay || !audio.paused;
+    Array.prototype.forEach.call(document.querySelectorAll('.eq'), function (el) {
+      el.classList.toggle('is-playing', playingNow);
+    });
   }
 
   // 只更新当前曲目文字信息（不触发播放），用于首屏
@@ -1091,6 +1097,10 @@ a{color:inherit;text-decoration:none;}
       el.setAttribute('href', playing ? '#i-pause' : '#i-play');
     });
     each('disc', function (el) { el.classList.toggle('is-spinning', playing); });
+  }
+   Array.prototype.forEach.call(document.querySelectorAll('.eq'), function (el) {
+      el.classList.toggle('is-playing', playing);
+    });
   }
 
   function play() {
