@@ -495,39 +495,12 @@
             return 'markdown';
         };
 
-        const renderRichHTML = (rawText, fileType) => {
-            if (fileType === 'html') {
-                return window.DOMPurify ? DOMPurify.sanitize(rawText) : rawText;
-            }
-            let html = marked.parse(rawText);
-            if (window.DOMPurify) {
-                html = DOMPurify.sanitize(html, { ADD_TAGS: ['iframe'], ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling'] });
-            }
-            return html;
-        };
-
-        const extractPlainText = (html) => {
-            const tmp = document.createElement('div');
-            tmp.innerHTML = html;
-            tmp.querySelectorAll('script,style,noscript').forEach(n => n.remove());
-            let text = (tmp.innerText || tmp.textContent || '').replace(/\s+/g, ' ').trim();
-            return text;
-        };
-
-        const highlightCodeBlocks = (container) => {
-            if (window.hljs) {
-                container.querySelectorAll('pre code').forEach((block) => {
-                    try { hljs.highlightElement(block); } catch(e){}
-                });
-            }
-        };
-
-        // ===== 新增：图片惰性加载 =====
-        // 关键：必须赶在图片进入 DOM 之前处理。任何带 src 的 <img> 一旦被解析/插入文档，
-        // 浏览器就会立刻发起下载，事后再移除 src 已经来不及。
-        // 因此这里先用 DOMParser 在「不加载任何资源」的游离文档里，把 src / srcset
-        // 挪到 data-src / data-srcset 上，返回处理过的 HTML 字符串，再插入页面；
-        // 只有用户点开卡片、真正查看该篇内容时，才由 activateImages 还原并开始加载。
+        // ===== 图片惰性加载 =====
+        // 关键：必须赶在图片「进入文档」之前把地址摘下来。真实 Chrome 抓包实测确认两件事：
+        //   1) 游离元素一旦 innerHTML 解析到带 src 的 <img>，浏览器立刻发起下载；
+        //   2) 图片即使被 max-height:0 折叠隐藏，只要带 src 且已进入文档，同样会被下载。
+        // 因此统一用 DOMParser（它解析 HTML 时不会加载任何资源）先把 src / srcset 挪到
+        // data-src / data-srcset 上，只有用户点开卡片时才由 activateImages 还原并开始加载。
         const deferImagesInHTML = (html) => {
             try {
                 const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -546,6 +519,36 @@
                 return doc.body.innerHTML;
             } catch (e) {
                 return html;
+            }
+        };
+
+        const renderRichHTML = (rawText, fileType) => {
+            // 顺序很重要：先剥图片地址，再交给 DOMPurify。
+            // DOMPurify 内部也用游离文档解析 HTML，若此时 img 仍带 src，图片照样会被下载。
+            // data-* 属于 DOMPurify 默认保留的属性，data-src 能安全穿过消毒（实测确认）。
+            const rawHTML = fileType === 'html' ? rawText : marked.parse(rawText);
+            const safeHTML = deferImagesInHTML(rawHTML);
+            if (!window.DOMPurify) return safeHTML;
+            return fileType === 'html'
+                ? DOMPurify.sanitize(safeHTML)
+                : DOMPurify.sanitize(safeHTML, { ADD_TAGS: ['iframe'], ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling'] });
+        };
+
+        const extractPlainText = (html) => {
+            const tmp = document.createElement('div');
+            // 双保险：游离元素一旦解析到带 src 的图片同样会立刻下载（实测确认），
+            // 而摘要只需要文字，因此先把图片地址挂起再解析
+            tmp.innerHTML = deferImagesInHTML(html);
+            tmp.querySelectorAll('script,style,noscript').forEach(n => n.remove());
+            let text = (tmp.innerText || tmp.textContent || '').replace(/\s+/g, ' ').trim();
+            return text;
+        };
+
+        const highlightCodeBlocks = (container) => {
+            if (window.hljs) {
+                container.querySelectorAll('pre code').forEach((block) => {
+                    try { hljs.highlightElement(block); } catch(e){}
+                });
             }
         };
 
