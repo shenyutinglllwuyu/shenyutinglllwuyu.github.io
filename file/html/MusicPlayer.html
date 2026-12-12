@@ -888,7 +888,7 @@ a{color:inherit;text-decoration:none;}
         ? '<img src="' + esc(t.cover) + '" alt="" loading="lazy">'
         : '<svg class="ico" style="width:16px;height:16px;"><use href="#i-music"/></svg>';
       var idxCell = active
-        ? '<span class="eq"><i></i><i></i><i></i></span>'
+        ? '<span class="eq' + (uiPlaying ? '' : ' is-paused') + '"></i></i></i></span>'
         : String(i + 1);
       return '<div class="track-row' + (active ? ' is-active' : '') + '" data-idx="' + i + '">' +
         '<div class="track-index">' + idxCell + '</div>' +
@@ -910,11 +910,6 @@ a{color:inherit;text-decoration:none;}
           loadTrack(i);
         });
       });
-    });
-     
-    var playingNow = pendingPlay || !audio.paused;
-    Array.prototype.forEach.call(document.querySelectorAll('.eq'), function (el) {
-      el.classList.toggle('is-playing', playingNow);
     });
   }
 
