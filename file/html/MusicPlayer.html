@@ -911,6 +911,15 @@ a{color:inherit;text-decoration:none;}
         });
       });
     });
+    });
+
+    // 列表重建后，按当前播放状态补一次跳动条状态
+    var playingNow = pendingPlay || !audio.paused;
+    Array.prototype.forEach.call(document.querySelectorAll('.eq'), function (el) {
+      el.classList.toggle('is-playing', playingNow);
+    });
+  }
+
   }
 
   // 只更新当前曲目文字信息（不触发播放），用于首屏
