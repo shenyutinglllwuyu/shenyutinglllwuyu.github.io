@@ -495,20 +495,50 @@
             return 'markdown';
         };
 
+        // ===== 图片惰性加载 =====
+        // 关键：必须赶在图片「进入文档」之前把地址摘下来。真实 Chrome 抓包实测确认两件事：
+        //   1) 游离元素一旦 innerHTML 解析到带 src 的 <img>，浏览器立刻发起下载；
+        //   2) 图片即使被 max-height:0 折叠隐藏，只要带 src 且已进入文档，同样会被下载。
+        // 因此统一用 DOMParser（它解析 HTML 时不会加载任何资源）先把 src / srcset 挪到
+        // data-src / data-srcset 上，只有用户点开卡片时才由 activateImages 还原并开始加载。
+        const deferImagesInHTML = (html) => {
+            try {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                doc.querySelectorAll('img').forEach((img) => {
+                    const realSrc = img.getAttribute('src');
+                    if (realSrc) {
+                        img.setAttribute('data-src', realSrc);
+                        img.removeAttribute('src');
+                    }
+                    const realSrcset = img.getAttribute('srcset');
+                    if (realSrcset) {
+                        img.setAttribute('data-srcset', realSrcset);
+                        img.removeAttribute('srcset');
+                    }
+                });
+                return doc.body.innerHTML;
+            } catch (e) {
+                return html;
+            }
+        };
+
         const renderRichHTML = (rawText, fileType) => {
-            if (fileType === 'html') {
-                return window.DOMPurify ? DOMPurify.sanitize(rawText) : rawText;
-            }
-            let html = marked.parse(rawText);
-            if (window.DOMPurify) {
-                html = DOMPurify.sanitize(html, { ADD_TAGS: ['iframe'], ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling'] });
-            }
-            return html;
+            // 顺序很重要：先剥图片地址，再交给 DOMPurify。
+            // DOMPurify 内部也用游离文档解析 HTML，若此时 img 仍带 src，图片照样会被下载。
+            // data-* 属于 DOMPurify 默认保留的属性，data-src 能安全穿过消毒（实测确认）。
+            const rawHTML = fileType === 'html' ? rawText : marked.parse(rawText);
+            const safeHTML = deferImagesInHTML(rawHTML);
+            if (!window.DOMPurify) return safeHTML;
+            return fileType === 'html'
+                ? DOMPurify.sanitize(safeHTML)
+                : DOMPurify.sanitize(safeHTML, { ADD_TAGS: ['iframe'], ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling'] });
         };
 
         const extractPlainText = (html) => {
             const tmp = document.createElement('div');
-            tmp.innerHTML = html;
+            // 双保险：游离元素一旦解析到带 src 的图片同样会立刻下载（实测确认），
+            // 而摘要只需要文字，因此先把图片地址挂起再解析
+            tmp.innerHTML = deferImagesInHTML(html);
             tmp.querySelectorAll('script,style,noscript').forEach(n => n.remove());
             let text = (tmp.innerText || tmp.textContent || '').replace(/\s+/g, ' ').trim();
             return text;
@@ -520,6 +550,25 @@
                     try { hljs.highlightElement(block); } catch(e){}
                 });
             }
+        };
+
+        const activateImages = (root) => {
+            root.querySelectorAll('img[data-src], img[data-srcset]').forEach((img) => {
+                if (img.hasAttribute('data-src')) {
+                    img.setAttribute('src', img.getAttribute('data-src'));
+                    img.removeAttribute('data-src');
+                }
+                if (img.hasAttribute('data-srcset')) {
+                    img.setAttribute('srcset', img.getAttribute('data-srcset'));
+                    img.removeAttribute('data-srcset');
+                }
+                // 展开后长文里的图片仍按需加载（进入视口才下载），进一步省流量
+                img.loading = 'lazy';
+                if (!img.complete) {
+                    img.addEventListener('load', notifyParentResize);
+                    img.addEventListener('error', notifyParentResize);
+                }
+            });
         };
 
         const renderPage = (page) => {
@@ -579,6 +628,8 @@
 
             cardOuterDom.querySelector(`#${cardId}-trigger`).addEventListener('click', () => {
                 if (!isExpanded) {
+                    // 展开查看时，才真正开始加载本篇 md 内包含的图片
+                    activateImages(expandWhiteCard);
                     expandWhiteCard.classList.add('show');
                     expandWhiteCard.style.maxHeight = 'none';
                     const targetHeight = expandWhiteCard.scrollHeight;
@@ -649,7 +700,9 @@
             const plainText = extractPlainText(richHTML);
             previewEl.textContent = plainText.length > 80 ? plainText.slice(0, 80) + '...' : (plainText || '（无内容预览）');
 
-            contentEl.innerHTML = `<div class="md-rendered">${richHTML}</div>`;
+            // 先把图片挂起（src → data-src）再插入 DOM，确保打开页面时不会批量下载图片
+            const deferredHTML = deferImagesInHTML(richHTML);
+            contentEl.innerHTML = `<div class="md-rendered">${deferredHTML}</div>`;
             highlightCodeBlocks(contentEl);
             observeMediaLoad(contentEl);
             notifyParentResize();
