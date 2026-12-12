@@ -548,6 +548,14 @@ a{color:inherit;text-decoration:none;}
      ========================================================== */
   var CONFIG_URL = window.MUSIC_CONFIG_URL || '/file/json/playlist.json';
 
+  // 主地址取不到歌单时，会按顺序再试下面这些地址。
+  // 注意：这个数组必须存在，tryConfig 里会用到它；缺了会直接抛 ReferenceError，
+  // 导致整个初始化中断、歌单永远加载不出来。
+  var CONFIG_FALLBACKS = [
+    '/file/json/playlist.json',
+    '../json/playlist.json'
+  ];
+
   /* ==========================================================
      二、常量与状态
      ========================================================== */
@@ -701,7 +709,13 @@ a{color:inherit;text-decoration:none;}
 
   // 逐个尝试配置地址：主地址取不到歌单时，自动再试兜底地址
   function tryConfig(i) {
-    var urls = [CONFIG_URL].concat(CONFIG_FALLBACKS);
+    // 防御：万一 CONFIG_FALLBACKS 未定义，也只当成空数组，绝不抛错中断初始化
+    var fallbacks = (typeof CONFIG_FALLBACKS !== 'undefined' && Array.isArray(CONFIG_FALLBACKS))
+      ? CONFIG_FALLBACKS
+      : [];
+    var urls = [CONFIG_URL].concat(fallbacks);
+    // 去掉重复项，避免主地址和兜底地址相同时白发一次请求
+    urls = urls.filter(function (u, k) { return u && urls.indexOf(u) === k; });
     if (i >= urls.length) return Promise.reject(new Error('empty'));
     return fetchConfig(urls[i]).then(function (data) {
       var list = normalize(data);
