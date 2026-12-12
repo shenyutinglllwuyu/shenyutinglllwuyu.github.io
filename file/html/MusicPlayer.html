@@ -15,11 +15,92 @@
    主题变量（老版本配色：深灰底 + 白玻璃卡片 + 粉紫高亮）
    ============================================================ */
 :root{
-  --accent:#ec4899;        /* pink-500 */
-  --accent-2:#a855f7;      /* purple-500 */
-  --ink:#111827;           /* gray-900 */
-  --glass:rgba(255,255,255,.1);
-  --glass-line:rgba(255,255,255,.2);
+  /* ==========================================================
+     ① 主题色 —— 想换整体配色，只改 --accent 这一行就够了
+     下面带 color-mix 的几行会自动跟着主色变化
+     （列表选中底色 / 序号 / 当前歌名 / 进度条 / 跳动条 / 播放键悬停底
+       全部由 --accent 推导，无需逐个去改）
+     ========================================================== */
+  --accent:#3cb45a;                    /* ★ 主色：改这一行即可整体换色 */
+  --accent-2:#3cb496;                  /* 辅色：进度条渐变的另一端 */
+  --accent-rgb:60,180,90;             /* 仅旧浏览器兜底，与 --accent 同色 */
+
+  /* 主色的浅色层次：优先自动推导，旧浏览器回落到上面的固定色 */
+  --accent-light:#72f4be;              /* 图标激活 / 列表序号 */
+  --accent-light:color-mix(in srgb, var(--accent) 75%, #fff);
+  --accent-lighter:#a8f9e1;            /* 列表当前歌名 */
+  --accent-lighter:color-mix(in srgb, var(--accent) 48%, #fff);
+  --accent-soft:#e7fcfa;               /* 播放键悬停底色 */
+  --accent-soft:color-mix(in srgb, var(--accent) 13%, #fff);
+
+  /* 主色的半透明层次：同样自动推导 */
+  --accent-tint:rgba(var(--accent-rgb),.12);        /* 列表选中行底色 */
+  --accent-tint:color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-tint-strong:rgba(var(--accent-rgb),.16); /* 选中项 / 倍速选中底色 */
+  --accent-tint-strong:color-mix(in srgb, var(--accent) 16%, transparent);
+
+  --accent-gradient:linear-gradient(90deg,var(--accent),var(--accent-2));
+
+  /* ==========================================================
+     ② 底色与面板
+     ========================================================== */
+  --ink:#111827;                       /* 页面底色 */
+  --disc-base:#0e0e11;                 /* 唱片外圈 */
+  --cover-base:#16161a;                /* 封面 / 唱片占位底 */
+  --panel:#1b1b20;                     /* 倍速弹层底 */
+  --panel-strong:rgba(31,41,55,.96);   /* 抽屉底 */
+  --toast-bg:rgba(31,41,55,.95);       /* 提示条底 */
+  --mask:rgba(0,0,0,.58);              /* 抽屉遮罩 */
+
+  /* ==========================================================
+     ③ 玻璃卡片与分割线
+     ========================================================== */
+  --glass:rgba(255,255,255,.1);        /* 卡片底 / 浅白细线 */
+  --line:rgba(255,255,255,.2);         /* 卡片描边 / 分割线 */
+
+  /* ==========================================================
+     ④ 文字（由亮到暗）
+     ========================================================== */
+  --fg:#fff;
+  --fg-2:rgba(255,255,255,.86);
+  --fg-3:rgba(255,255,255,.74);
+  --fg-4:rgba(255,255,255,.72);
+  --fg-5:rgba(255,255,255,.66);
+  --fg-6:rgba(255,255,255,.6);
+  --fg-7:rgba(255,255,255,.45);
+  --fg-8:rgba(255,255,255,.42);
+  --fg-9:rgba(255,255,255,.35);
+  --fg-10:rgba(255,255,255,.32);
+  --fg-11:rgba(255,255,255,.28);
+  --fg-12:rgba(255,255,255,.26);
+  --fg-13:rgba(255,255,255,.34);
+
+  /* ==========================================================
+     ⑤ 白色控件层
+     ========================================================== */
+  --white:#fff;                        /* 白底控件（播放键 / 滑块） */
+  --w-07:rgba(255,255,255,.07);
+  --w-08:rgba(255,255,255,.08);
+  --w-12:rgba(255,255,255,.12);
+  --w-13:rgba(255,255,255,.13);
+  --w-14:rgba(255,255,255,.14);
+  --w-16:rgba(255,255,255,.16);
+  --w-22:rgba(255,255,255,.22);
+  --w-24:rgba(255,255,255,.24);
+  --w-30:rgba(255,255,255,.3);
+  --w-50:rgba(255,255,255,.5);
+  --w-82:rgba(255,255,255,.82);
+
+  /* ==========================================================
+     ⑥ 阴影与特效
+     ========================================================== */
+  --shadow-sm:0 0 5px rgba(0,0,0,.3);
+  --shadow-play:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);
+  --shadow-disc:0 26px 64px rgba(0,0,0,.5),inset 0 0 40px rgba(0,0,0,.6);
+  --shadow-pop:0 18px 44px rgba(0,0,0,.62);
+  --shadow-drawer:0 -18px 48px rgba(0,0,0,.6);
+  --cover-vignette:radial-gradient(circle,rgba(0,0,0,0) 30%,rgba(0,0,0,.42) 76%,rgba(0,0,0,.62) 100%);
+
   --safe-b:env(safe-area-inset-bottom, 0px);
 }
 
@@ -30,13 +111,13 @@
 html,body{height:100%;margin:0;}
 body{
   background:var(--ink);
-  color:#fff;
+  color:var(--fg);
   overflow:hidden;
   -webkit-tap-highlight-color:transparent;
   overscroll-behavior:none;
   font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;
 }
-::selection{background:#ec4899;color:#fff;}
+::selection{background:var(--accent);color:var(--fg);}
 button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;}
 img{display:block;}
 a{color:inherit;text-decoration:none;}
@@ -46,16 +127,16 @@ a{color:inherit;text-decoration:none;}
 
 
 /* 细滚动条（老版本为白色半透明） */
-.scroll-thin{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) rgba(255,255,255,.1);}
+.scroll-thin{scrollbar-width:thin;scrollbar-color:var(--w-30) var(--glass);}
 .scroll-thin::-webkit-scrollbar{width:6px;height:6px;}
-.scroll-thin::-webkit-scrollbar-track{background:rgba(255,255,255,.1);}
-.scroll-thin::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px;}
-.scroll-thin::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.5);}
+.scroll-thin::-webkit-scrollbar-track{background:var(--glass);}
+.scroll-thin::-webkit-scrollbar-thumb{background:var(--w-30);border-radius:3px;}
+.scroll-thin::-webkit-scrollbar-thumb:hover{background:var(--w-50);}
 
 /* 玻璃拟态卡片（老版本 glass-panel） */
 .glass{
-  background:rgba(255,255,255,.1);
-  border:1px solid rgba(255,255,255,.2);
+  background:var(--glass);
+  border:1px solid var(--line);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
 }
@@ -106,9 +187,9 @@ a{color:inherit;text-decoration:none;}
    ============================================================ */
 .disc{
   position:relative;flex:none;border-radius:50%;
-  background:#0e0e11;
-  border:6px solid rgba(255,255,255,.1);
-  box-shadow:0 26px 64px rgba(0,0,0,.5), inset 0 0 40px rgba(0,0,0,.6);
+  background:var(--disc-base);
+  border:6px solid var(--glass);
+  box-shadow:var(--shadow-disc);
   animation:disc-spin 24s linear infinite;
   animation-play-state:paused;
 }
@@ -118,10 +199,10 @@ a{color:inherit;text-decoration:none;}
 .disc-pc{width:min(30vh,280px);height:min(30vh,280px);}
 .disc-mobile{width:min(62vw,258px,30vh);height:min(62vw,258px,30vh);}
 
-.cover-box{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#16161a;}
+.cover-box{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--cover-base);}
 .cover-box::after{
   content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle, rgba(0,0,0,0) 30%, rgba(0,0,0,.42) 76%, rgba(0,0,0,.62) 100%);
+  background:var(--cover-vignette);
 }
 .cover-img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease;}
 .cover-box.is-ready .cover-img{opacity:.92;}
@@ -129,14 +210,14 @@ a{color:inherit;text-decoration:none;}
 /* 封面等待动画：白色简约圆环 */
 .cover-skeleton{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  background:#16161a;
+  background:var(--cover-base);
   transition:opacity .35s ease;
 }
 .cover-box.is-ready .cover-skeleton{opacity:0;pointer-events:none;}
 .spinner-ring{
   width:34px;height:34px;border-radius:50%;box-sizing:border-box;
-  border:2px solid rgba(255,255,255,.22);
-  border-top-color:#fff;
+  border:2px solid var(--w-22);
+  border-top-color:var(--white);
   animation:ring-spin .8s linear infinite;
 }
 @keyframes ring-spin{to{transform:rotate(360deg);}}
@@ -145,7 +226,7 @@ a{color:inherit;text-decoration:none;}
 /* 无封面占位 */
 .cover-empty{
   position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-  background:#16161a;color:rgba(255,255,255,.26);
+  background:var(--cover-base);color:var(--fg-12);
 }
 .cover-box.is-empty .cover-empty{display:flex;}
 .cover-empty .ico{width:34px;height:34px;}
@@ -153,21 +234,21 @@ a{color:inherit;text-decoration:none;}
 /* 唱片中心孔 */
 .disc-hole{
   position:absolute;top:50%;left:50%;width:17%;height:17%;transform:translate(-50%,-50%);
-  border-radius:50%;background:#111827;border:2px solid rgba(255,255,255,.13);
+  border-radius:50%;background:var(--ink);border:2px solid var(--w-13);
   display:flex;align-items:center;justify-content:center;z-index:3;
 }
-.disc-hole::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.82);}
+.disc-hole::after{content:'';width:26%;height:26%;border-radius:50%;background:var(--w-82);}
 
 /* ============================================================
    进度条：底色 / 已缓存(灰) / 已播放(粉紫高亮) / 滑块
    ============================================================ */
 .progress{position:relative;height:18px;display:flex;align-items:center;cursor:pointer;touch-action:none;user-select:none;}
-.progress-track{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(255,255,255,.14);}
-.progress-buffer{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(255,255,255,.3);width:0;transition:width .25s linear;}
-.progress-played{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));}
+.progress-track{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--w-14);}
+.progress-buffer{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--w-30);width:0;transition:width .25s linear;}
+.progress-played{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;width:0;background:var(--accent-gradient);}
 .progress-thumb{
   position:absolute;top:50%;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;
-  background:#fff;transform:translateX(-50%);box-shadow:0 0 5px rgba(0,0,0,.3);
+  background:var(--white);transform:translateX(-50%);box-shadow:var(--shadow-sm);
   transition:transform .16s ease;
 }
 .progress:hover .progress-thumb,.progress.is-dragging .progress-thumb{transform:translateX(-50%) scale(1.25);}
@@ -178,9 +259,9 @@ a{color:inherit;text-decoration:none;}
 .ctl{
   position:relative;width:44px;height:44px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
-  color:rgba(255,255,255,.74);transition:color .2s ease,background .2s ease,transform .2s ease;
+  color:var(--fg-3);transition:color .2s ease,background .2s ease,transform .2s ease;
 }
-.ctl:hover{color:#fff;background:rgba(255,255,255,.12);}
+.ctl:hover{color:var(--fg);background:var(--w-12);}
 .ctl:active{transform:scale(.94);}
 .ctl .ico{width:21px;height:21px;}
 .ctl.is-active{color:var(--accent);}
@@ -189,11 +270,11 @@ a{color:inherit;text-decoration:none;}
 .ctl-play{
   width:58px;height:58px;border-radius:50%;flex:none;
   display:flex;align-items:center;justify-content:center;
-  background:#fff;color:#111827;
-  box-shadow:0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.1);
+  background:var(--white);color:var(--ink);
+  box-shadow:var(--shadow-play);
   transition:transform .2s ease,background .2s ease;
 }
-.ctl-play:hover{background:#fce7f3;transform:scale(1.05);}
+.ctl-play:hover{background:var(--accent-soft);transform:scale(1.05);}
 .ctl-play:active{transform:scale(.96);}
 .ctl-play .ico{width:26px;height:26px;margin-left:3px;}
 
@@ -206,26 +287,26 @@ a{color:inherit;text-decoration:none;}
 /* 倍速 */
 .speed-btn{
   min-width:54px;height:32px;padding:0 11px;border-radius:16px;
-  border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.86);
+  border:1px solid var(--w-24);color:var(--fg-2);
   font-size:13px;font-weight:700;letter-spacing:.01em;
   display:flex;align-items:center;justify-content:center;transition:.2s ease;
 }
-.speed-btn:hover{border-color:var(--accent);color:#f472b6;}
+.speed-btn:hover{border-color:var(--accent);color:var(--accent-light);}
 .speed-popover{
   position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
-  background:#1b1b20;border:1px solid rgba(255,255,255,.1);border-radius:12px;
+  background:var(--panel);border:1px solid var(--glass);border-radius:12px;
   padding:6px;display:flex;flex-direction:column;gap:2px;min-width:94px;
-  box-shadow:0 18px 44px rgba(0,0,0,.62);z-index:60;
+  box-shadow:var(--shadow-pop);z-index:60;
 }
 .speed-popover.is-hidden{display:none;}
-.speed-item{padding:8px 12px;border-radius:8px;font-size:14px;color:rgba(255,255,255,.66);text-align:center;transition:.15s ease;}
-.speed-item:hover{background:rgba(255,255,255,.08);color:#fff;}
-.speed-item.is-active{color:#f472b6;font-weight:700;background:rgba(236,72,153,.16);}
+.speed-item{padding:8px 12px;border-radius:8px;font-size:14px;color:var(--fg-5);text-align:center;transition:.15s ease;}
+.speed-item:hover{background:var(--w-08);color:var(--fg);}
+.speed-item.is-active{color:var(--accent-light);font-weight:700;background:var(--accent-tint-strong);}
 
 /* 音量 */
-.volume{-webkit-appearance:none;appearance:none;width:96px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);outline:none;cursor:pointer;}
-.volume::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 5px rgba(0,0,0,.3);}
-.volume::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff;}
+.volume{-webkit-appearance:none;appearance:none;width:96px;height:4px;border-radius:2px;background:var(--w-30);outline:none;cursor:pointer;}
+.volume::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--white);box-shadow:var(--shadow-sm);}
+.volume::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--white);}
 
 /* ============================================================
    播放列表
@@ -234,22 +315,22 @@ a{color:inherit;text-decoration:none;}
   display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;
   cursor:pointer;transition:background .18s ease;
 }
-.track-row:hover{background:rgba(255,255,255,.08);}
-.track-row.is-active{background:rgba(236,72,153,.12);}
-.track-index{width:24px;flex:none;text-align:center;font-size:13px;color:rgba(255,255,255,.35);font-variant-numeric:tabular-nums;}
-.track-row.is-active .track-index{color:#f472b6;}
+.track-row:hover{background:var(--w-08);}
+.track-row.is-active{background:var(--accent-tint);}
+.track-index{width:24px;flex:none;text-align:center;font-size:13px;color:var(--fg-9);font-variant-numeric:tabular-nums;}
+.track-row.is-active .track-index{color:var(--accent-light);}
 .track-thumb{
   width:42px;height:42px;flex:none;border-radius:8px;overflow:hidden;
-  background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;
-  color:rgba(255,255,255,.28);
+  background:var(--w-07);display:flex;align-items:center;justify-content:center;
+  color:var(--fg-11);
 }
 .track-thumb img{width:100%;height:100%;object-fit:cover;}
 .track-meta{flex:1;min-width:0;}
 .track-name{font-size:15px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.track-row.is-active .track-name{color:#f9a8d4;font-weight:600;}
-.track-artist{font-size:13px;color:rgba(255,255,255,.42);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.track-dur{font-size:13px;color:rgba(255,255,255,.32);flex:none;font-variant-numeric:tabular-nums;}
-.list-empty{padding:56px 16px;text-align:center;color:rgba(255,255,255,.34);font-size:14px;line-height:1.7;}
+.track-row.is-active .track-name{color:var(--accent-lighter);font-weight:600;}
+.track-artist{font-size:13px;color:var(--fg-8);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.track-dur{font-size:13px;color:var(--fg-10);flex:none;font-variant-numeric:tabular-nums;}
+.list-empty{padding:56px 16px;text-align:center;color:var(--fg-13);font-size:14px;line-height:1.7;}
 
 /* 正在播放的跳动条 */
 .eq{display:inline-flex;align-items:flex-end;gap:2px;height:13px;}
@@ -262,16 +343,16 @@ a{color:inherit;text-decoration:none;}
    手机端播放列表抽屉
    ============================================================ */
 .drawer-mask{
-  position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.58);
+  position:fixed;inset:0;z-index:110;background:var(--mask);
   opacity:0;pointer-events:none;transition:opacity .3s ease;
 }
 .drawer-mask.is-open{opacity:1;pointer-events:auto;}
 .drawer{
   position:fixed;left:0;right:0;bottom:0;z-index:120;height:74vh;
-  background:rgba(31,41,55,.96);border-radius:22px 22px 0 0;
-  border-top:1px solid rgba(255,255,255,.2);
+  background:var(--panel-strong);border-radius:22px 22px 0 0;
+  border-top:1px solid var(--line);
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  box-shadow:0 -18px 48px rgba(0,0,0,.6);
+  box-shadow:var(--shadow-drawer);
   display:flex;flex-direction:column;overflow:hidden;
   padding-bottom:var(--safe-b);
   transform:translateY(105%);
@@ -286,8 +367,8 @@ a{color:inherit;text-decoration:none;}
 .toast{
   position:fixed;left:50%;bottom:104px;z-index:300;max-width:82vw;
   transform:translate(-50%,16px);opacity:0;pointer-events:none;
-  background:rgba(31,41,55,.95);border:1px solid rgba(255,255,255,.16);
-  color:#fff;font-size:14px;line-height:1.4;padding:11px 20px;border-radius:24px;
+  background:var(--toast-bg);border:1px solid var(--w-16);
+  color:var(--fg);font-size:14px;line-height:1.4;padding:11px 20px;border-radius:24px;
   text-align:center;transition:opacity .25s ease,transform .25s ease;
 }
 .toast.is-show{opacity:1;transform:translate(-50%,0);}
@@ -394,7 +475,7 @@ a{color:inherit;text-decoration:none;}
       </div>
 
       <h2 style="margin:26px 0 0;font-size:24px;font-weight:700;line-height:1.3;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-title">加载中…</h2>
-      <p style="margin:6px 0 0;font-size:15px;color:rgba(255,255,255,.72);width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-artist">—</p>
+      <p style="margin:6px 0 0;font-size:15px;color:var(--fg-4);width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-artist">—</p>
 
       <div style="width:100%;max-width:430px;margin-top:24px;">
         <div class="progress" data-role="progress-wrap">
@@ -403,7 +484,7 @@ a{color:inherit;text-decoration:none;}
           <div class="progress-played" data-role="played"></div>
           <div class="progress-thumb" data-role="thumb"></div>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums;margin-top:2px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--fg-6);font-variant-numeric:tabular-nums;margin-top:2px;">
           <span data-role="current-time">00:00</span>
           <span data-role="duration">00:00</span>
         </div>
@@ -433,16 +514,16 @@ a{color:inherit;text-decoration:none;}
 
       <!-- 音量（居中对称） -->
       <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-top:20px;">
-        <span style="color:rgba(255,255,255,.42);display:flex;"><svg class="ico" style="width:17px;height:17px;" data-role="vol-icon"><use href="#i-volume"/></svg></span>
+        <span style="color:var(--fg-8);display:flex;"><svg class="ico" style="width:17px;height:17px;" data-role="vol-icon"><use href="#i-volume"/></svg></span>
         <input type="range" class="volume" data-role="volume" min="0" max="1" step="0.01" value="1" aria-label="音量">
       </div>
     </section>
 
     <!-- 右：播放列表卡片 -->
     <section class="glass" style="flex:1;min-width:0;border-radius:24px;display:flex;flex-direction:column;overflow:hidden;">
-      <div style="display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 20px;flex:none;border-bottom:1px solid rgba(255,255,255,.2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 20px;flex:none;border-bottom:1px solid var(--line);">
         <h2 style="margin:0;font-size:17px;font-weight:700;">播放列表</h2>
-        <span style="font-size:13px;color:rgba(255,255,255,.45);" data-role="list-count">0 首</span>
+        <span style="font-size:13px;color:var(--fg-7);" data-role="list-count">0 首</span>
       </div>
       <div class="scroll-thin" style="flex:1;overflow-y:auto;padding:8px;" data-role="playlist"></div>
     </section>
@@ -472,7 +553,7 @@ a{color:inherit;text-decoration:none;}
 
   <div style="flex:none;padding:0 20px calc(16px + var(--safe-b));">
     <h2 style="margin:0;font-size:20px;font-weight:700;line-height:1.3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-title">加载中…</h2>
-    <p style="margin:5px 0 0;font-size:14px;color:rgba(255,255,255,.72);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-artist">—</p>
+    <p style="margin:5px 0 0;font-size:14px;color:var(--fg-4);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-role="track-artist">—</p>
 
     <div style="margin-top:16px;">
       <div class="progress" data-role="progress-wrap">
@@ -481,7 +562,7 @@ a{color:inherit;text-decoration:none;}
         <div class="progress-played" data-role="played"></div>
         <div class="progress-thumb" data-role="thumb"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums;margin-top:2px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--fg-6);font-variant-numeric:tabular-nums;margin-top:2px;">
         <span data-role="current-time">00:00</span>
         <span data-role="duration">00:00</span>
       </div>
@@ -502,7 +583,7 @@ a{color:inherit;text-decoration:none;}
     <!-- 音量（左）与倍速（右）两列对称 -->
     <div style="display:grid;grid-template-columns:repeat(2,1fr);align-items:center;justify-items:center;margin-top:12px;">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="color:rgba(255,255,255,.42);display:flex;"><svg class="ico" style="width:17px;height:17px;" data-role="vol-icon"><use href="#i-volume"/></svg></span>
+        <span style="color:var(--fg-8);display:flex;"><svg class="ico" style="width:17px;height:17px;" data-role="vol-icon"><use href="#i-volume"/></svg></span>
         <input type="range" class="volume" style="width:84px;" data-role="volume" min="0" max="1" step="0.01" value="1" aria-label="音量">
       </div>
       <div style="position:relative;" data-speed-scope>
@@ -523,10 +604,10 @@ a{color:inherit;text-decoration:none;}
 <!-- ===== 手机端播放列表抽屉 ===== -->
 <div class="drawer-mask" id="drawer-mask" data-role="drawer-mask"></div>
 <div class="drawer" id="drawer">
-  <div style="display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 18px;flex:none;border-bottom:1px solid rgba(255,255,255,.2);">
+  <div style="display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 18px;flex:none;border-bottom:1px solid var(--line);">
     <h3 style="margin:0;font-size:16px;font-weight:700;">播放列表</h3>
     <div style="display:flex;align-items:center;gap:12px;">
-      <span style="font-size:13px;color:rgba(255,255,255,.45);" data-role="list-count">0 首</span>
+      <span style="font-size:13px;color:var(--fg-7);" data-role="list-count">0 首</span>
       <button class="ctl" style="width:36px;height:36px;" data-role="drawer-close" aria-label="关闭播放列表"><svg class="ico" style="width:18px;height:18px;"><use href="#i-close"/></svg></button>
     </div>
   </div>
