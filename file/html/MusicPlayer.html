@@ -904,7 +904,9 @@ a{color:inherit;text-decoration:none;}
       box.innerHTML = html;
       Array.prototype.forEach.call(box.querySelectorAll('.track-row'), function (row) {
         row.addEventListener('click', function () {
-          loadTrack(Number(row.getAttribute('data-idx')));
+          var i = Number(row.getAttribute('data-idx'));
+          if (i === index) { toggle(); return; }
+          loadTrack(i);
         });
       });
     });
