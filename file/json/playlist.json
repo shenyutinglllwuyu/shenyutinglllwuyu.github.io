@@ -1,6 +1,12 @@
 
 [
     {
+        "title": "示例音乐",
+        "artist": "未知来源",
+        "cover": "../image/cover/T002R300x300M000002Cp6vK4O6BDQ_1.webp",
+        "src": "../music/audio_material.mp3"
+    },
+    {
         "title": "跑操音乐3.0",
         "artist": "小沈同学",
         "cover": "../image/cover/CH0242_spr_17.png",
