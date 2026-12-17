@@ -35,6 +35,11 @@
             border: 1px solid rgba(255,255,255,0.2);
         }
         .nav-link {
+            background: rgba(255,255,255,0.15);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.2);
             transition: all 0.3s ease;
             text-decoration: none;
         }
@@ -76,6 +81,20 @@
             width: 100%;
             overflow: hidden;
         }
+        /* 动态页无外层卡片样式 */
+        .dynamic-container {
+            width: 100%;
+        }
+        /* 关于页保留外层大卡片样式 */
+        .about-container {
+            width: 100%;
+            background: rgba(255,255,255,0.15);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 2rem;
+        }
     </style>
 </head>
 <body class="flex flex-col items-center py-10 px-4">
@@ -105,7 +124,7 @@
     <nav class="w-full max-w-4xl mb-12">
         <ul class="flex flex-wrap justify-center gap-4">
             <li>
-                <a href="#" id="back-to-dynamic-btn" class="nav-link px-6 py-2 bg-white/15 border border-blue-200/40 rounded-full shadow-md shadow-black/15 text-gray-800 font-medium hover:shadow-lg hover:text-blue-600 flex items-center gap-2">
+                <a href="#dynamics" id="back-to-dynamic-btn" class="nav-link px-6 py-2 bg-white/15 border border-blue-200/40 rounded-full shadow-md shadow-black/15 text-gray-800 font-medium hover:shadow-lg hover:text-blue-600 flex items-center gap-2">
                     <i class="fas fa-home"></i> 首页
                 </a>
             </li>
@@ -125,18 +144,17 @@
                 </a>
             </li>
             <li>
-                <a href="#" id="toggle-about-btn" class="nav-link px-6 py-2 bg-white/15 border border-blue-200/40 rounded-full shadow-md shadow-black/15 text-gray-800 font-medium hover:shadow-lg hover:text-blue-600 flex items-center gap-2">
+                <a href="#about" id="toggle-about-btn" class="nav-link px-6 py-2 bg-white/15 border border-blue-200/40 rounded-full shadow-md shadow-black/15 text-gray-800 font-medium hover:shadow-lg hover:text-blue-600 flex items-center gap-2">
                     <i class="fas fa-file-alt"></i> 关于
                 </a>
             </li>
         </ul>
     </nav>
 
-    <!-- 中间主要内容区域：使用 iframe 嵌套子页面 -->
-    <main class="w-full max-w-4xl glass-effect rounded-2xl p-8 shadow-lg flex-grow">
+    <!-- 中间主要内容区域：路由切换动态页/关于页 -->
+    <main id="main-container" class="w-full max-w-4xl flex-grow">
         <div class="iframe-wrapper">
-            <!-- 默认加载动态列表；通过切换 src 在 dynamics 与 about 之间切换 -->
-            <iframe id="content-iframe" class="content-iframe" src="file/html/dynamics.html" scrolling="no"></iframe>
+            <iframe id="content-iframe" class="content-iframe" scrolling="no"></iframe>
         </div>
     </main>
 
@@ -149,28 +167,46 @@
         const iframe = document.getElementById('content-iframe');
         const toggleAboutBtn = document.getElementById('toggle-about-btn');
         const backToDynamicBtn = document.getElementById('back-to-dynamic-btn');
+        const mainContainer = document.getElementById('main-container');
 
+        // 这里加了路由判断
         const setActiveNav = (page) => {
-            if (page === 'about') {
-                toggleAboutBtn.style.color = '#2563eb';
-            } else {
-                toggleAboutBtn.style.color = '';
-            }
+            toggleAboutBtn.style.color = page === 'about' ? '#2563eb' : '';
         };
 
         const showDynamic = () => {
-            if (iframe.src !== location.href.replace(/[^/]*$/, '') + 'fiel/html/dynamics.html') {
+            // 动态页去掉外层大卡片样式
+            mainContainer.className = 'w-full max-w-4xl flex-grow dynamic-container';
+            if (!iframe.src.endsWith('file/html/dynamics.html')) {
                 iframe.src = 'file/html/dynamics.html';
             }
             setActiveNav('dynamic');
+            location.hash = 'dynamics';
         };
 
         const showAbout = () => {
-            if (iframe.src !== location.href.replace(/[^/]*$/, '') + 'file/html/about.html') {
+            // 关于页保留外层大卡片样式
+            mainContainer.className = 'w-full max-w-4xl flex-grow about-container';
+            if (!iframe.src.endsWith('file/html/about.html')) {
                 iframe.src = 'file/html/about.html';
             }
             setActiveNav('about');
+            location.hash = 'about';
         };
+
+        // 路由初始化与监听
+        const route = () => {
+            const hash = location.hash.slice(1) || 'dynamics';
+            if (hash === 'about') {
+                showAbout();
+            } else {
+                showDynamic();
+            }
+        };
+
+        // 首次加载和 hash 变化时都走路由
+        window.addEventListener('hashchange', route);
+        route();
 
         toggleAboutBtn.addEventListener('click', (e) => { e.preventDefault(); showAbout(); });
         backToDynamicBtn.addEventListener('click', (e) => { e.preventDefault(); showDynamic(); });
