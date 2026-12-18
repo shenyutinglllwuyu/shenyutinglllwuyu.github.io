@@ -24,6 +24,7 @@
             padding: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: #1f2937;
+            background: transparent;
         }
         /* ========== 独立标签页（standalone）模式：与主页完全一致 ========== */
         body.standalone-mode {
@@ -31,8 +32,10 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            /* 独立模式下背景由 JS 动态注入（fetch 一次 blob URL，避免重复随机） */
+            /* 独立打开时铺随机背景图（与「关于」页同一套逻辑）；
+               内嵌时 body 不带 standalone-mode，这段背景完全不生效，保持透明 */
             background-color: #6b7280;
+            background-image: url('https://t.alcy.cc/ycy');
             background-position: center;
             background-size: cover;
             background-repeat: no-repeat;
@@ -40,16 +43,10 @@
             padding: 20px;
             box-sizing: border-box;
         }
-        body.standalone-mode .standalone-shell {
+        /* 独立模式的内容宽度约束（原先那层白色大外壳卡片已移除） */
+        body.standalone-mode #page-root {
             width: 100%;
             max-width: 896px;
-            background: rgba(255,255,255,0.15);
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255,255,255,0.2);
-            padding: 2rem;
             box-sizing: border-box;
         }
 
@@ -206,34 +203,102 @@
         .md-rendered > :first-child { margin-top: 0; }
         .md-rendered > :last-child { margin-bottom: 0; }
 
+        /* 分页容器：flex 布局参数与「音乐推荐」页完全相同
+           （display/flex-wrap/align-items/gap 0.5rem/padding 0 8px/min-height 40px/width 100%），
+           并保留内容超宽时的横向滚动兜底；居中改用首尾 margin auto，
+           避免 justify-content:center 在溢出时把最左侧按钮裁到滚动区之外 */
+        #pagination-container {
+            display: flex;
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+            min-height: 40px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0 8px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+        }
+        #pagination-container::-webkit-scrollbar {
+            display: none;
+        }
+        #pagination-container > :first-child {
+            margin-left: auto;
+        }
+        #pagination-container > :last-child {
+            margin-right: auto;
+        }
+
+        /* 尺寸与「音乐推荐」页完全相同（min-width/height 36px、padding 0 8px、字号 0.9rem、
+           box-sizing border-box、user-select none），间距交给容器 gap，按钮自身不再加 margin；
+           仅把底色、描边、圆角、毛玻璃换成与卡片一致的样式 */
         .pagination-btn {
-            min-width: 40px;
-            height: 40px;
+            min-width: 36px;
+            height: 36px;
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 8px;
+            border-radius: 16px;
             background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
             color: #1f2937;
             font-weight: bold;
             cursor: pointer;
+            font-size: 0.9rem;
             transition: none;
-            margin: 0 4px;
+            padding: 0 8px;
+            box-sizing: border-box;
+            user-select: none;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
         }
         .pagination-btn:hover:not(:disabled) {
-            background: rgba(255, 255, 255, 0.15);
             transform: none;
-        }
-        .pagination-btn.active {
-            background: rgba(255, 255, 255, 0.2);
-            border-color: #3b82f6;
-            color: #3b82f6;
+            background: rgba(255, 255, 255, 0.15);
             box-shadow: none;
         }
+        .pagination-btn.active {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #3b82f6;
+            color: #3b82f6 !important;
+            box-shadow: none;
+        }
+        /* 禁用态透明度与「音乐推荐」页一致（0.3） */
         .pagination-btn:disabled {
-            opacity: 0.5;
+            opacity: 0.3;
             cursor: not-allowed;
+        }
+        /* 省略号占位：尺寸与「音乐推荐」页一致（36px 见方、字号 0.9rem、padding 0 4px），
+           宽度同样计入分页缩放的可用宽度 */
+        .pagination-ellipsis {
+            min-width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            font-weight: bold;
+            font-size: 0.9rem;
+            padding: 0 4px;
+            box-sizing: border-box;
+        }
+
+        /* ========== 分页按钮缩放：窄屏自动缩小按钮，保证一行放得下 ========== */
+        /* 与「音乐推荐」页一致：640px 以下按钮与省略号同步缩到 32px、字号 0.85rem、padding 0 4px */
+        @media (max-width: 640px) {
+            .pagination-btn,
+            .pagination-ellipsis {
+                min-width: 32px;
+                height: 32px;
+                font-size: 0.85rem;
+                padding: 0 4px;
+            }
         }
 
         .section-title {
@@ -248,24 +313,43 @@
         .standalone-home-link {
             display: none;
         }
+        /* 独立模式专属「主页」按钮：单独占第一行（避免手机端与标题、刷新按钮挤在一行），
+           样式参数与卡片、刷新按钮、分页按钮完全相同 */
         body.standalone-mode .standalone-home-link {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
             padding: 0.4rem 1.2rem;
-            background: rgba(255,255,255,0.2);
-            border: 1px solid rgba(255,255,255,0.4);
-            border-radius: 9999px;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 16px;
             color: #1f2937;
             font-weight: 500;
             cursor: pointer;
             transition: none;
             text-decoration: none;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            margin-bottom: 1rem;
         }
         body.standalone-mode .standalone-home-link:hover {
-            background: rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.15);
             transform: none;
+            box-shadow: none;
             color: #1f2937;
+        }
+        /* 独立模式下主页按钮与刷新、分页按钮一样带柔和文字高光（内嵌模式该按钮不显示） */
+        body.standalone-mode .standalone-home-link,
+        body.standalone-mode .standalone-home-link * {
+            -webkit-text-stroke: 0.2px rgba(255,255,255,0.5);
+            text-shadow:
+                0 0 2px #ffffff,
+                0 0 4px rgba(255,255,255,0.8),
+                1px 1px 0 #ffffff,
+                -1px 1px 0 #ffffff,
+                1px -1px 0 #ffffff,
+                -1px -1px 0 #ffffff,
+                1px 1px 3px rgba(255,255,255,0.5);
         }
 
         /* 顶部标题行布局，按钮与标题完全同高 */
@@ -284,19 +368,29 @@
             align-items: center;
             gap: 0.5rem;
             padding: 0.4rem 1.2rem;
-            background: rgba(255,255,255,0.2);
-            border: 1px solid rgba(255,255,255,0.4);
-            border-radius: 9999px;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 16px;
             color: #1f2937;
             font-weight: 500;
             cursor: pointer;
             transition: none;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
         }
         #refresh-dynamic-btn:hover {
-            background: rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.15);
             transform: none;
+            box-shadow: none;
             color: #1f2937;
         }
+
+        /* ========== 分场景样式：两种模式现在共用同一套卡片样式 ==========
+           内嵌（iframe，默认，body 无 standalone-mode）与独立打开（standalone-mode）
+           都沿用上面定义的卡片样式 —— 半透明白底 rgba(255,255,255,0.15) +
+           1px 白色描边 rgba(255,255,255,0.2) + 16px 圆角 + blur(20px) 毛玻璃。
+           独立模式不再做透明处理，两种模式外观完全一致；
+           主页按钮与底部版权行只出现在独立模式。 */
 
         /* ========== 文字白边高光：两种模式下都生效（嵌套 iframe 与独立打开均可见） ========== */
         /* 因为背景是半透明白卡片+模糊背景，无论独立还是嵌在主页里，深色字都需要白边描边才能在图上清晰可见 */
@@ -321,6 +415,8 @@
         .line-ellipsis-1-preview,
         .article-card .meta-date,
         .pagination-btn,
+        #refresh-dynamic-btn,
+        #refresh-dynamic-btn *,
         #pagination-container span,
         .empty-tip {
             color: #1f2937 !important;
@@ -334,13 +430,10 @@
                 -1px -1px 0 #ffffff,
                 1px 1px 3px rgba(255,255,255,0.5);
         }
-        /* 标签彩色徽章、按钮文字、展开内容、返回链接 不应该被高光污染（两种模式都不） */
+        /* 标签彩色徽章、展开内容 不应该被高光污染（两种模式都不）；
+           刷新按钮与返回主页链接已纳入高光列表，不再排除 */
         .plain-tag,
         .plain-tag *,
-        .standalone-home-link,
-        .standalone-home-link *,
-        #refresh-dynamic-btn,
-        #refresh-dynamic-btn *,
         .pagination-btn.active,
         .md-rendered,
         .md-rendered *,
@@ -393,14 +486,40 @@
                 -1px -1px 0 #ffffff,
                 1px 1px 4px rgba(255,255,255,0.6);
         }
+
+        /* ========== 独立模式底部站点版权行 ==========
+           默认（内嵌模式）不显示，因此内嵌渲染与原来完全相同；
+           只在独立打开时出现这一行站点版权。 */
+        .site-copyright {
+            display: none;
+        }
+        body.standalone-mode .site-copyright {
+            display: block;
+            width: 100%;
+            margin: 1.5rem 0 0 0;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #1f2937;
+            -webkit-text-stroke: 0.2px rgba(255,255,255,0.5);
+            text-shadow:
+                0 0 3px #ffffff,
+                0 0 6px rgba(255,255,255,0.9),
+                1px 1px 0 #ffffff,
+                -1px 1px 0 #ffffff,
+                1px -1px 0 #ffffff,
+                -1px -1px 0 #ffffff,
+                1px 1px 4px rgba(255,255,255,0.6);
+        }
     </style>
 </head>
 <body>
     <div id="page-root">
+        <!-- 独立模式专属「主页」按钮：单独占第一行，样式与卡片完全一致；
+             内嵌模式下该按钮由 CSS 隐藏，不影响内嵌渲染 -->
+        <a href="/index.html" class="standalone-home-link">
+            <i class="fas fa-arrow-left"></i> 主页
+        </a>
         <div class="top-title-bar">
-            <a href="/index.html" class="standalone-home-link">
-                <i class="fas fa-arrow-left"></i> 返回主页
-            </a>
             <h2 class="section-title">动态列表</h2>
             <button id="refresh-dynamic-btn">
                 <i class="fas fa-sync-alt"></i> 刷新动态
@@ -411,25 +530,26 @@
             <!-- 动态卡片将通过 JS 生成 -->
         </div>
 
-        <div id="pagination-container" class="mt-8 flex justify-center items-center space-x-2">
+        <div id="pagination-container" class="flex justify-center items-center">
             <!-- 分页按钮将通过 JS 生成 -->
         </div>
+
+        <!-- 独立模式专属底部站点版权行：内嵌模式下隐藏 -->
+        <p class="site-copyright">© 2026 带着企鹅去南极</p>
     </div>
 
     <script>
         // ========== 检测是否在 iframe 中；独立打开时启用 standalone 模式 ==========
-        const isInIframe = window.top !== window.self;
-        const BG_API = 'https://t.alcy.cc/ycy';
+        // 跨域 iframe 里读取 window.top 有极小概率抛错，兜底判为「内嵌」（与「关于」页写法一致）
+        let isInIframe = false;
+        try { isInIframe = window.self !== window.top; } catch (e) { isInIframe = true; }
 
         if (!isInIframe) {
             document.body.classList.add('standalone-mode');
-            const root = document.getElementById('page-root');
-            const shell = document.createElement('div');
-            shell.className = 'standalone-shell';
-            root.parentNode.insertBefore(shell, root);
-            shell.appendChild(root);
-            // 独立模式：CSS 已直接用 url('https://t.alcy.cc/ycy') 铺底，无需再 fetch 覆盖，
-            // 避免再次请求导致随机到另一张图
+            // 原先那层白色大外壳卡片（standalone-shell）已移除：
+            // 内容宽度改由 body.standalone-mode #page-root 约束。
+            // 背景图仍由 CSS 的 body.standalone-mode 直接铺底（url 见样式表），
+            // 不在这里再 fetch 一次，避免重复请求随机到另一张图
         }
 
         marked.setOptions({
@@ -708,39 +828,91 @@
             notifyParentResize();
         };
 
+        // ===== 分页按钮缩放：按容器可用宽度决定这一屏最多摆几个页码 =====
+        // 与「音乐推荐」页同一套思路：先量容器可用宽度，减去上一页/下一页两个
+        // 导航按钮，再按单个按钮（含间距）的占位宽度算出最多能放几个页码，
+        // 最少保底 3 个，最后交给智能分页算法决定首尾页、当前页附近与省略号。
+        const computeMaxVisiblePages = (totalPages) => {
+            const isMobile = window.innerWidth < 640;
+            // 单个按钮连同间距的占位宽度，公式与源页逐字相同：(移动端 40 : 桌面 44) + 10；
+            // 40/44 即按钮宽度（窄屏 32px / 桌面 36px）加上容器 gap 0.5rem 的 8px，末尾 10 为余量
+            const itemWidth = (isMobile ? 40 : 44) + 10;
+            const safeWidth = paginationContainer.clientWidth || (window.innerWidth - (isMobile ? 32 : 64));
+            const availableForPages = safeWidth - (itemWidth * 2); // 先扣掉上一页、下一页
+            let maxVisible = Math.floor(availableForPages / itemWidth);
+            return Math.max(3, Math.min(maxVisible, totalPages));
+        };
+
+        // 智能分页算法：始终保留第一页与最后一页，当前页两侧展开，其余折叠成省略号
+        const generateSmartPagination = (total, current, maxVisible) => {
+            if (total <= maxVisible) {
+                return Array.from({ length: total }, (_, i) => i + 1);
+            }
+
+            const items = [1];
+            let sideCount = Math.floor((maxVisible - 2) / 2);
+            if (sideCount < 1) sideCount = 1;
+
+            let leftBound = Math.max(2, current - sideCount);
+            let rightBound = Math.min(total - 1, current + sideCount);
+
+            if (current <= sideCount + 1) {
+                rightBound = Math.min(total - 1, 1 + (sideCount * 2));
+            }
+            if (current >= total - sideCount) {
+                leftBound = Math.max(2, total - (sideCount * 2));
+            }
+
+            if (leftBound > 2) items.push('...');
+
+            for (let i = leftBound; i <= rightBound; i++) {
+                items.push(i);
+            }
+
+            if (rightBound < total - 1) items.push('...');
+
+            items.push(total);
+            return items;
+        };
+
         const renderPaginationControls = () => {
             paginationContainer.innerHTML = '';
             const totalPages = Math.ceil(state.allArticles.length / state.pageSize);
             if (totalPages <= 1) return;
 
+            const page = state.currentPage;
+
+            // 缩放核心：宽度说了算，能摆几个就摆几个
+            const maxVisible = computeMaxVisiblePages(totalPages);
+            const pageItems = generateSmartPagination(totalPages, page, maxVisible);
+
             const prevBtn = document.createElement('button');
             prevBtn.className = 'pagination-btn';
             prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
-            prevBtn.disabled = state.currentPage === 1;
-            prevBtn.onclick = () => { renderPage(state.currentPage - 1); window.scrollTo({top:0,behavior:'smooth'}); };
+            prevBtn.disabled = page === 1;
+            prevBtn.onclick = () => { renderPage(page - 1); window.scrollTo({top:0,behavior:'smooth'}); };
             paginationContainer.appendChild(prevBtn);
 
-            for (let i = 1; i <= totalPages; i++) {
-                if (i === 1 || i === totalPages || (i >= state.currentPage - 1 && i <= state.currentPage + 1)) {
-                    const btn = document.createElement('button');
-                    btn.className = `pagination-btn ${i === state.currentPage ? 'active' : ''}`;
-                    btn.textContent = i;
-                    btn.onclick = () => { renderPage(i); window.scrollTo({top:0,behavior:'smooth'}); };
-                    paginationContainer.appendChild(btn);
-                } else if (i === state.currentPage - 2 || i === state.currentPage + 2) {
+            pageItems.forEach(item => {
+                if (item === '...') {
                     const span = document.createElement('span');
-                    span.style.color = '#9ca3af';
-                    span.style.margin = '0 8px';
+                    span.className = 'pagination-ellipsis';
                     span.textContent = '...';
                     paginationContainer.appendChild(span);
+                } else {
+                    const btn = document.createElement('button');
+                    btn.className = `pagination-btn ${item === page ? 'active' : ''}`;
+                    btn.textContent = item;
+                    btn.onclick = () => { renderPage(item); window.scrollTo({top:0,behavior:'smooth'}); };
+                    paginationContainer.appendChild(btn);
                 }
-            }
+            });
 
             const nextBtn = document.createElement('button');
             nextBtn.className = 'pagination-btn';
             nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
-            nextBtn.disabled = state.currentPage === totalPages;
-            nextBtn.onclick = () => { renderPage(state.currentPage + 1); window.scrollTo({top:0,behavior:'smooth'}); };
+            nextBtn.disabled = page === totalPages;
+            nextBtn.onclick = () => { renderPage(page + 1); window.scrollTo({top:0,behavior:'smooth'}); };
             paginationContainer.appendChild(nextBtn);
         };
 
@@ -813,6 +985,17 @@
         window.addEventListener('resize', notifyParentResize);
         window.addEventListener('load', () => {
             setTimeout(notifyParentResize, 500);
+        });
+
+        // ===== 窗口尺寸变化后重排分页 =====
+        // 与「音乐推荐」页一致：防抖 200ms，只重新排布页码按钮，
+        // 不重建卡片、不重新加载内容，避免缩放窗口时列表闪动或重载。
+        let paginationResizeTimer = null;
+        window.addEventListener('resize', () => {
+            if (paginationResizeTimer) clearTimeout(paginationResizeTimer);
+            paginationResizeTimer = setTimeout(() => {
+                if (state.allArticles.length) renderPaginationControls();
+            }, 200);
         });
     </script>
 </body>
