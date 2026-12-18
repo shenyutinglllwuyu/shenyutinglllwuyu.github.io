@@ -16,24 +16,17 @@
     <script src="/file/javascript/purify.min.js"></script>
     <link rel="stylesheet" href="/file/css/github.min.css">
     <script src="/file/javascript/highlight.min.js"></script>
+    
     <style>
-        /* ========== iframe 嵌入模式（默认）：透明无背景 ========== */
+        /* ========== 基础样式：内嵌与独立都生效 ========== */
         body {
             margin: 0;
             padding: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: #1f2937;
         }
-        /* ========== 独立标签页模式：与主页完全一致 ========== */
-        body.standalone-mode {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background: url('https://t.alcy.cc/ycy') center/cover no-repeat fixed;
-            padding: 20px;
-            box-sizing: border-box;
-        }
+
+        /* 卡片外壳基础样式：确保内容被包裹 */
         body.standalone-mode .standalone-shell {
             width: 100%;
             max-width: 896px;
@@ -44,6 +37,17 @@
             -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(255,255,255,0.2);
             padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        /* ========== 独立模式专属样式：只有非 iframe 时才加背景和居中 ========== */
+        body:not(.in-iframe).standalone-mode {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: url('https://t.alcy.cc/ycy') center/cover no-repeat fixed;
+            padding: 20px;
             box-sizing: border-box;
         }
 
@@ -98,11 +102,12 @@
             gap: 1rem;
         }
 
-        /* standalone 模式下的"返回主页"按钮 */
+        /* 返回主页按钮：默认隐藏 */
         .standalone-home-link {
             display: none;
         }
-        body.standalone-mode .standalone-home-link {
+        /* 独立页面模式下显示返回主页按钮 */
+        body:not(.in-iframe).standalone-mode .standalone-home-link {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
@@ -117,13 +122,17 @@
             text-decoration: none;
             margin-bottom: 1rem;
         }
-        body.standalone-mode .standalone-home-link:hover {
+        body:not(.in-iframe).standalone-mode .standalone-home-link:hover {
             background: rgba(255,255,255,0.35);
             transform: translateY(-2px);
             color: #2563eb;
         }
+        /* 内嵌模式下强制隐藏返回主页按钮 */
+        body.in-iframe .standalone-home-link {
+            display: none !important;
+        }
 
-        /* ========== 文字白边高光：两种模式下都生效（嵌套 iframe 与独立打开均可见） ========== */
+        /* ========== 文字白边高光：两种模式下都生效 ========== */
         .section-title {
             color: #111827 !important;
             -webkit-text-stroke: 0.3px rgba(255,255,255,0.6);
@@ -154,7 +163,7 @@
                 -1px -1px 0 #ffffff,
                 1px 1px 3px rgba(255,255,255,0.5);
         }
-        /* 按钮、链接 不加重高光（两种模式都不） */
+        /* 按钮、链接 不加重高光 */
         .back-btn,
         .back-btn *,
         .standalone-home-link,
@@ -164,8 +173,8 @@
             -webkit-text-stroke: 0 !important;
             text-shadow: none !important;
         }
-        /* 独立标签页模式下额外加强（因为是双层毛玻璃） */
-        body.standalone-mode .section-title {
+        /* 独立标签页模式下额外加强 */
+        body:not(.in-iframe).standalone-mode .section-title {
             text-shadow:
                 0 0 4px #ffffff,
                 0 0 8px rgba(255,255,255,1),
@@ -178,10 +187,10 @@
                 2px -2px 4px rgba(255,255,255,0.85),
                 -2px -2px 4px rgba(255,255,255,0.85);
         }
-        body.standalone-mode .prose-custom,
-        body.standalone-mode .prose-custom p,
-        body.standalone-mode .prose-custom strong,
-        body.standalone-mode .prose-custom br {
+        body:not(.in-iframe).standalone-mode .prose-custom,
+        body:not(.in-iframe).standalone-mode .prose-custom p,
+        body:not(.in-iframe).standalone-mode .prose-custom strong,
+        body:not(.in-iframe).standalone-mode .prose-custom br {
             text-shadow:
                 0 0 3px #ffffff,
                 0 0 6px rgba(255,255,255,0.9),
@@ -192,7 +201,7 @@
                 1px 1px 4px rgba(255,255,255,0.6);
         }
 
-        /* ========== Markdown 渲染补充样式（仅新增，不影响原有规则） ========== */
+        /* ========== Markdown 渲染补充样式 ========== */
         .md-rendered h1, .md-rendered h2, .md-rendered h3,
         .md-rendered h4, .md-rendered h5, .md-rendered h6 {
             margin: 1.2rem 0 0.6rem;
@@ -255,10 +264,8 @@
             border-top: 1px solid rgba(0,0,0,0.15);
             margin: 1.5rem 0;
         }
-        /* 列表符号明确保留 */
         .md-rendered ul { list-style: disc; }
         .md-rendered ol { list-style: decimal; }
-        /* 加载中 / 加载失败提示 */
         .md-loading { opacity: 0.55; }
         .md-error {
             color: #b91c1c;
@@ -281,7 +288,6 @@
             border-radius: 4px;
             padding: 0.6rem 0.9rem;
         }
-        /* 代码块文字不加重高光，避免糊 */
         .md-rendered pre, .md-rendered pre *,
         .md-rendered code, .md-rendered code * {
             -webkit-text-stroke: 0 !important;
@@ -339,27 +345,29 @@
           setInterval(tick, 1000);
         })();
 
-        const isInIframe = window.top !== window.self;
-        if (!isInIframe) {
-            document.body.classList.add('standalone-mode');
+        /* ===== 环境判断：跨域 iframe 中访问 window.top 可能抛错，用 try/catch 兜底 ===== */
+        let isInIframe = false;
+        try { isInIframe = window.self !== window.top; } catch (e) { isInIframe = true; }
+
+        /* 无论内嵌还是独立，都套上卡片外壳 class，但背景样式由 CSS 控制 */
+        document.body.classList.add('standalone-mode');
+        if (isInIframe) {
+            document.body.classList.add('in-iframe');
+        }
+        (function wrapShell() {
             const root = document.getElementById('page-root');
             const shell = document.createElement('div');
             shell.className = 'standalone-shell';
             root.parentNode.insertBefore(shell, root);
             shell.appendChild(root);
             document.title = '关于 - 带着企鹅去南极';
-        }
+        })();
 
         /* ===== iframe 高度自适应 ===== */
         let lastNotifiedHeight = 0;
         let resizeTimer = null;
         const notifyParentResize = () => {
             if (!isInIframe) return;
-            const height = Math.max(
-                document.body.scrollHeight,
-                document.body.offsetHeight,
-                document.documentElement.offsetHeight
-            );
             if (resizeTimer) clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => {
                 const now = Math.max(
@@ -385,7 +393,6 @@
                 return;
             }
 
-            // 净化白名单：锁定列表/标题/强调/代码/表格结构，避免 - 圆点被清洗
             const SANITIZE_CONFIG = {
                 ALLOWED_TAGS: [
                     'p', 'br', 'hr',
@@ -400,20 +407,18 @@
                 ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'target', 'rel', 'class']
             };
 
-            // 归一化：去掉 BOM、统一换行、清掉行首全角空格（全角空格不构成 Markdown 缩进）
             const normalizeMarkdown = (text) => {
                 return text
                     .replace(/^\uFEFF/, '')
                     .replace(/\r\n?/g, '\n')
                     .split('\n')
                     .map((line) => line
-                        .replace(/^[\u3000]+/, '')                     // 行首全角空格 -> 删除
-                        .replace(/^ {4,}/, (m) => m.slice(0, 3))       // 超过 3 个半角空格 -> 压到 3
+                        .replace(/^[\u3000]+/, '')
+                        .replace(/^ {4,}/, (m) => m.slice(0, 3))
                     )
                     .join('\n');
             };
 
-            // marked 配置：v4 及以下支持 highlight 选项，v5+ 由 hljs.highlightElement 处理
             const markedOptions = { gfm: true, breaks: true };
             if (hasHljs && typeof marked.getDefaults === 'function' &&
                 'highlight' in marked.getDefaults()) {
@@ -438,7 +443,6 @@
                 return html;
             };
 
-            // 渲染后的收尾处理：外链新窗口、代码高亮、图片高度监听
             const enhance = (el) => {
                 el.querySelectorAll('a[href^="http"]').forEach((a) => {
                     a.setAttribute('target', '_blank');
@@ -474,7 +478,7 @@
                     } catch (err) {
                         el.classList.remove('md-loading');
                         el.innerHTML = '<p class="md-error">Markdown 文件加载失败：' +
-                            file + '（请通过 HTTP 服务访问页面，并确认该 .md 与页面在同一目录）</p>';
+                            file + '</p>';
                         console.warn('[markdown] 加载失败：', file, err);
                     }
                 }));
@@ -497,7 +501,6 @@
             }
         });
 
-        // 原页面并无该按钮，存在才绑定，避免抛错中断后续逻辑
         const backBtn = document.getElementById('about-page-back-btn');
         if (backBtn) {
             backBtn.addEventListener('click', (e) => {
