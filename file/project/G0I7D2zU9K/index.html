@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PJ&LBW - 我们结婚啦！</title>
+
+  <!-- Favicon -->
+  <link rel="icon" href="favicon/favicon.ico" type="image/icon">
+  <link rel="shortcut icon" href="favicon/favicon.ico" type="image/icon">
+  <link rel="apple-touch-icon" href="favicon/favicon.ico">
+
+  <script src="/file/3.4.17.txt"></script>
+  <link rel="stylesheet" href="/file/css/leaflet-1.9.4.css" />
+  <script src="/file/javascript/leaflet-1.9.4.js"></script>
+  <style>
+    /* 1. 遮罩层样式：固定定位，覆盖全屏，层级最高 */
+    #confirm-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.8);
+      /* 黑色半透明背景 */
+      z-index: 2147483647;
+      /* 使用最大整数值，确保在所有元素之上 */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      visibility: visible;
+      /* 默认可见 */
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+
+    /* 2. 弹窗内容盒子样式 */
+    .confirm-box {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      max-width: 400px;
+      width: 90%;
+    }
+
+    .confirm-box h3 {
+      margin-top: 0;
+      color: #333;
+    }
+
+    .confirm-box p {
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    /* 3. 按钮样式 */
+    #confirm-btn {
+      background-color: #007BFF;
+      color: white;
+      border: none;
+      padding: 10px 25px;
+      font-size: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #confirm-btn:hover {
+      background-color: #0056b3;
+    }
+
+    :root {
+      --brand-rgb: 176, 32, 36;
+      --accent-rgb: 198, 156, 64;
+      --ink: #3a1616;
+      --ink-soft: rgba(58, 22, 22, .76);
+      --muted: rgba(58, 22, 22, .52);
+      --paper: #fdf5ea;
+      --card: rgba(255, 252, 247, .93);
+      --line: rgba(176, 32, 36, .22);
+      --gold: #c69c40;
+      --gold-ink: #f6e2b6;
+      --font-display: 'STKaiti', 'KaiTi', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+      --font-body: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif;
+      --shadow: 0 22px 46px -34px rgba(120, 24, 24, .55);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 520px at 6% -8%, rgba(176, 32, 36, .15), transparent 62%),
+        radial-gradient(760px 460px at 96% 2%, rgba(198, 156, 64, .24), transparent 64%),
+        radial-gradient(820px 620px at 44% 106%, rgba(176, 32, 36, .13), transparent 66%);
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(198, 156, 64, .05) 0 1px, transparent 1px 22px),
+        repeating-linear-gradient(90deg, rgba(198, 156, 64, .05) 0 1px, transparent 1px 22px);
+    }
+
+    .card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+
+    .card.framed::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      z-index: 0;
+      border: 1px solid rgba(198, 156, 64, .36);
+      border-radius: 10px;
+      pointer-events: none;
+    }
+
+    .card>* {
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      letter-spacing: .16em;
+      font-weight: 700;
+      color: rgb(var(--brand-rgb));
+    }
+
+    .eyebrow::before {
+      content: "";
+      display: block;
+      width: 8px;
+      height: 8px;
+      background: rgb(var(--accent-rgb));
+      transform: rotate(45deg);
+    }
+
+    .sec-title {
+      font-family: var(--font-display);
+      letter-spacing: .05em;
+      line-height: 1.3;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 10px 0 10px;
+    }
+
+    .sec-sub {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    .title-rule {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .title-rule .trl {
+      display: block;
+      width: 46px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(var(--brand-rgb), .65), rgba(var(--accent-rgb), .95));
+    }
+
+    .title-rule .trd {
+      display: block;
+      width: 9px;
+      height: 9px;
+      background: rgb(var(--accent-rgb));
+      transform: rotate(45deg);
+      box-shadow: 0 0 0 1px rgba(var(--brand-rgb), .35);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .ink-soft {
+      color: var(--ink-soft);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 26px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #a81c22, #8c1418);
+      color: var(--gold-ink);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      border: 1px solid rgba(198, 156, 64, .85);
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s, filter .25s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 16px 28px -16px rgba(140, 20, 24, .8);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      filter: brightness(.94);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 26px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .6);
+      background: rgba(255, 255, 255, .16);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .25s, transform .25s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, .3);
+      transform: translateY(-2px);
+    }
+
+    .nav-link {
+      font-size: 14px;
+      color: var(--ink-soft);
+      padding: 8px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: color .25s, background .25s;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: rgb(var(--brand-rgb));
+      background: rgba(var(--brand-rgb), .1);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #a81c22, #8c1418);
+      color: var(--gold-ink);
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      border: 1px solid rgba(198, 156, 64, .8);
+    }
+
+    .hero-veil {
+      background:
+        linear-gradient(180deg, rgba(62, 8, 10, .5) 0%, rgba(38, 6, 8, .74) 100%),
+        radial-gradient(640px 340px at 50% 44%, rgba(176, 32, 36, .5), transparent 72%);
+    }
+
+    .hero-name {
+      font-family: var(--font-display);
+      color: #fff;
+      letter-spacing: .12em;
+      text-shadow: 0 4px 22px rgba(0, 0, 0, .5);
+    }
+
+    .seal {
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(140, 20, 24, .72);
+      border: 2px solid rgba(246, 226, 182, .75);
+    }
+
+    .couplet {
+      position: absolute;
+      top: 14%;
+      padding: 16px 9px;
+      background: linear-gradient(180deg, #a81c22, #821214);
+      border: 1px solid rgba(198, 156, 64, .75);
+      border-radius: 5px;
+      color: var(--gold-ink);
+      writing-mode: vertical-rl;
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: .26em;
+      line-height: 1;
+      box-shadow: 0 14px 26px -18px rgba(0, 0, 0, .8);
+    }
+
+    .couplet-l {
+      left: 2.5%;
+    }
+
+    .couplet-r {
+      right: 2.5%;
+    }
+
+    .lantern {
+      position: absolute;
+      top: -4px;
+      width: 46px;
+      transform-origin: top center;
+      animation: sway 5.5s ease-in-out infinite;
+    }
+
+    .lantern svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .lantern.l1 {
+      left: 5%;
+      animation-delay: -1s;
+    }
+
+    .lantern.l2 {
+      left: 15%;
+      width: 34px;
+      top: -16px;
+      animation-delay: -2.8s;
+    }
+
+    .lantern.l3 {
+      right: 5%;
+      animation-delay: -1.9s;
+    }
+
+    .lantern.l4 {
+      right: 15%;
+      width: 34px;
+      top: -16px;
+      animation-delay: -3.6s;
+    }
+
+    @keyframes sway {
+      0%, 100% {
+        transform: rotate(-3.5deg);
+      }
+
+      50% {
+        transform: rotate(3.5deg);
+      }
+    }
+
+    .petal-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .petal {
+      position: absolute;
+      top: -6vh;
+      width: 10px;
+      height: 10px;
+      border-radius: 50% 50% 50% 0;
+      background: rgba(198, 156, 64, .45);
+      transform: rotate(45deg);
+      animation: fall linear infinite;
+    }
+
+    .petal:nth-child(1) {
+      left: 4%;
+      animation-duration: 15s;
+      animation-delay: -2s;
+    }
+
+    .petal:nth-child(2) {
+      left: 13%;
+      animation-duration: 19s;
+      animation-delay: -7s;
+      width: 8px;
+      height: 8px;
+    }
+
+    .petal:nth-child(3) {
+      left: 22%;
+      animation-duration: 13s;
+      animation-delay: -4s;
+    }
+
+    .petal:nth-child(4) {
+      left: 33%;
+      animation-duration: 21s;
+      animation-delay: -9s;
+      width: 7px;
+      height: 7px;
+    }
+
+    .petal:nth-child(5) {
+      left: 44%;
+      animation-duration: 16s;
+      animation-delay: -1s;
+    }
+
+    .petal:nth-child(6) {
+      left: 55%;
+      animation-duration: 18s;
+      animation-delay: -6s;
+      width: 8px;
+      height: 8px;
+    }
+
+    .petal:nth-child(7) {
+      left: 64%;
+      animation-duration: 14s;
+      animation-delay: -11s;
+    }
+
+    .petal:nth-child(8) {
+      left: 73%;
+      animation-duration: 20s;
+      animation-delay: -3s;
+      width: 7px;
+      height: 7px;
+    }
+
+    .petal:nth-child(9) {
+      left: 81%;
+      animation-duration: 17s;
+      animation-delay: -8s;
+    }
+
+    .petal:nth-child(10) {
+      left: 88%;
+      animation-duration: 22s;
+      animation-delay: -5s;
+      width: 8px;
+      height: 8px;
+    }
+
+    .petal:nth-child(11) {
+      left: 94%;
+      animation-duration: 15s;
+      animation-delay: -13s;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translate3d(0, -10vh, 0) rotate(45deg);
+        opacity: .85;
+      }
+
+      100% {
+        transform: translate3d(46px, 112vh, 0) rotate(405deg);
+        opacity: 0;
+      }
+    }
+
+    .cloud-divider {
+      display: flex;
+      justify-content: center;
+      padding: 0 20px;
+      color: rgba(198, 156, 64, .7);
+    }
+
+    .cloud-divider svg {
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+    }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width:640px) {
+      .countdown {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .cd-cell {
+      background: linear-gradient(165deg, #a81c22, #7d1114);
+      border: 1px solid rgba(198, 156, 64, .75);
+      border-radius: 10px;
+      padding: 18px 6px 14px;
+      text-align: center;
+      color: var(--gold-ink);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), 0 16px 30px -22px rgba(120, 20, 20, .9);
+    }
+
+    .cd-num {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .cd-unit {
+      display: block;
+      font-size: 12px;
+      letter-spacing: .2em;
+      margin-top: 6px;
+      opacity: .85;
+    }
+
+    .profile {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .profile-top {
+      height: 6px;
+      background: linear-gradient(90deg, rgb(var(--brand-rgb)), rgb(var(--accent-rgb)), rgb(var(--brand-rgb)));
+    }
+
+    .profile-head {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      padding: 22px 22px 0;
+    }
+
+    .avatar-frame {
+      flex: 0 0 auto;
+      width: 104px;
+      height: 126px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(198, 156, 64, .7);
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .7);
+    }
+
+    .avatar-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-name {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .profile-honor {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: rgb(var(--brand-rgb));
+      letter-spacing: .14em;
+      margin: 6px 0 0;
+    }
+
+    .profile-motto {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+      margin: 10px 0 0;
+    }
+
+    .dl {
+      margin: 14px 0 0;
+      padding: 0 22px 22px;
+    }
+
+    .dl-row {
+      display: flex;
+      gap: 12px;
+      padding: 9px 0;
+      border-top: 1px dashed rgba(198, 156, 64, .38);
+    }
+
+    .dl-key {
+      flex: 0 0 62px;
+      font-size: 13px;
+      letter-spacing: .1em;
+      color: rgb(var(--brand-rgb));
+      font-weight: 600;
+    }
+
+    .dl-val {
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 14px 0 0;
+      padding: 0 22px;
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: rgb(var(--brand-rgb));
+      background: rgba(var(--brand-rgb), .08);
+      border: 1px solid rgba(var(--brand-rgb), .22);
+    }
+
+    .profile {
+      padding-bottom: 22px;
+    }
+
+    .invite-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(165deg, #fff9f1, #fbe9d5);
+    }
+
+    .invite-watermark {
+      position: absolute;
+      right: -10px;
+      bottom: -26px;
+      z-index: 0;
+      font-family: var(--font-display);
+      font-size: 120px;
+      line-height: 1;
+      color: rgba(176, 32, 36, .08);
+      pointer-events: none;
+    }
+
+    .ticket {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(168deg, #a81c22, #7d1114);
+      border: 1px solid rgba(198, 156, 64, .8);
+      border-radius: 16px;
+      color: #fdf2dd;
+      box-shadow: 0 24px 46px -30px rgba(110, 16, 18, .9);
+      padding: 26px 26px 24px;
+    }
+
+    .ticket::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(246, 226, 182, .42);
+      border-radius: 10px;
+      pointer-events: none;
+    }
+
+    .ticket h3 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      margin: 0 0 14px;
+      color: var(--gold-ink);
+    }
+
+    .ticket p {
+      font-size: 15px;
+      line-height: 1.9;
+      margin: 0 0 10px;
+    }
+
+    .ticket .ticket-note {
+      font-size: 13px;
+      line-height: 1.75;
+      color: rgba(253, 242, 221, .78);
+    }
+
+    .qr-box {
+      margin-top: 16px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .qr {
+      flex: 0 0 auto;
+      width: 104px;
+      height: 104px;
+      padding: 8px;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid rgba(198, 156, 64, .8);
+    }
+
+    .qr svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .qr-tip {
+      font-size: 13px;
+      line-height: 1.75;
+      color: rgba(253, 242, 221, .8);
+    }
+
+    .venue-line {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 11px 0;
+      border-top: 1px dashed rgba(198, 156, 64, .38);
+    }
+
+    .venue-line svg {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      color: rgb(var(--brand-rgb));
+      margin-top: 2px;
+    }
+
+    .venue-line .vk {
+      font-size: 12px;
+      letter-spacing: .14em;
+      color: var(--muted);
+    }
+
+    .venue-line .vv {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink);
+      margin: 3px 0 0;
+    }
+
+    .story {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      position: relative;
+    }
+
+    .story::before {
+      content: "";
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      left: 9px;
+      width: 2px;
+      background: linear-gradient(180deg, rgba(198, 156, 64, .75), rgba(176, 32, 36, .45));
+    }
+
+    .story-item {
+      position: relative;
+      padding: 0 0 26px 42px;
+    }
+
+    .story-item:last-child {
+      padding-bottom: 0;
+    }
+
+    .story-dot {
+      position: absolute;
+      left: 2px;
+      top: 5px;
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      background: rgb(var(--brand-rgb));
+      transform: rotate(45deg);
+      box-shadow: 0 0 0 5px rgba(198, 156, 64, .25);
+    }
+
+    .story-date {
+      font-size: 13px;
+      letter-spacing: .12em;
+      font-weight: 700;
+      color: rgb(var(--brand-rgb));
+    }
+
+    .story-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 5px 0 5px;
+    }
+
+    .story-text {
+      font-size: 15px;
+      line-height: 1.78;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    @media (min-width:900px) {
+      .story::before {
+        left: 50%;
+      }
+
+      .story-item {
+        width: 50%;
+        padding: 0 42px 30px 0;
+      }
+
+      .story-item:nth-child(even) {
+        margin-left: 50%;
+        padding: 0 0 30px 42px;
+      }
+
+      .story-item:nth-child(odd) .story-dot {
+        left: auto;
+        right: -8px;
+      }
+
+      .story-item:nth-child(even) .story-dot {
+        left: -8px;
+      }
+    }
+
+    .masonry {
+      column-count: 2;
+      column-gap: 14px;
+    }
+
+    @media (min-width:768px) {
+      .masonry {
+        column-count: 3;
+        column-gap: 18px;
+      }
+    }
+
+    .masonry-item {
+      break-inside: avoid;
+      margin: 0 0 14px;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: zoom-in;
+      background: #fff;
+      border: 1px solid rgba(198, 156, 64, .45);
+      box-shadow: 0 16px 34px -26px rgba(120, 24, 24, .7);
+      transition: box-shadow .3s, transform .3s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .masonry-item:hover {
+      box-shadow: 0 24px 40px -26px rgba(120, 24, 24, .85);
+    }
+
+    .masonry-item img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: transform .7s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .masonry-item:hover img {
+      transform: scale(1.045);
+    }
+
+    .fan {
+      width: 176px;
+      height: 176px;
+      margin: 0 auto;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: radial-gradient(circle at 50% 38%, #fffaf1, #f7e3c6 72%);
+      border: 2px solid rgba(198, 156, 64, .72);
+      box-shadow: 0 0 0 5px rgba(176, 32, 36, .07), 0 18px 34px -26px rgba(120, 24, 24, .8);
+    }
+
+    .fan-word {
+      writing-mode: vertical-rl;
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: .2em;
+      color: rgb(var(--brand-rgb));
+      line-height: 1.05;
+    }
+
+    .fan-note {
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+      text-align: center;
+      padding: 0 24px;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(40, 6, 8, .88);
+      backdrop-filter: blur(8px);
+    }
+
+    .lightbox[hidden] {
+      display: none;
+    }
+
+    .lightbox img {
+      max-width: min(92vw, 980px);
+      max-height: 80vh;
+      border-radius: 10px;
+      border: 2px solid rgba(198, 156, 64, .7);
+    }
+
+    .lb-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background: rgba(253, 242, 221, .94);
+      color: #8c1418;
+      border: 1px solid rgba(198, 156, 64, .8);
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      font-family: inherit;
+      transition: transform .25s cubic-bezier(.2, .8, .2, 1), background .25s;
+    }
+
+    .lb-close:hover {
+      transform: rotate(90deg);
+      background: #fff;
+    }
+
+    .wish-card {
+      position: relative;
+      overflow: hidden;
+      background: #fffaf3;
+      border: 1px solid rgba(176, 32, 36, .26);
+      border-radius: 12px;
+      padding: 20px 20px 18px;
+      box-shadow: 0 18px 38px -30px rgba(120, 24, 24, .7);
+      transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .wish-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 4px;
+      background: linear-gradient(90deg, rgb(var(--brand-rgb)), rgb(var(--accent-rgb)));
+    }
+
+    .wish-card::after {
+      content: "囍";
+      position: absolute;
+      right: -6px;
+      bottom: -18px;
+      font-family: var(--font-display);
+      font-size: 60px;
+      line-height: 1;
+      color: rgba(176, 32, 36, .09);
+      pointer-events: none;
+    }
+
+    .wish-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .wish-text {
+      position: relative;
+      z-index: 1;
+      font-size: 16px;
+      line-height: 1.78;
+      color: var(--ink);
+      margin: 2px 0 0;
+    }
+
+    .wish-meta {
+      position: relative;
+      z-index: 1;
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .field {
+      display: block;
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      letter-spacing: .1em;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .field input, .field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(198, 156, 64, .55);
+      background: rgba(255, 255, 255, .94);
+      color: var(--ink);
+      font-size: 15px;
+      font-family: inherit;
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color .25s, box-shadow .25s;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: rgb(var(--brand-rgb));
+      box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .16);
+    }
+
+    .form-hint {
+      min-height: 20px;
+      margin: 10px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgb(var(--brand-rgb));
+    }
+
+    .form-hint.is-error {
+      color: #b23636;
+    }
+
+    .map-fallback {
+      font-size: 14px;
+      color: var(--muted);
+      padding: 16px;
+    }
+
+    #map .leaflet-tile {
+      filter: sepia(.24) saturate(1.06);
+    }
+
+    footer.site-foot {
+      margin-top: 22px;
+      background: linear-gradient(168deg, #8c1418, #5e0d10);
+      color: #fdf2dd;
+      border-top: 3px solid rgba(198, 156, 64, .75);
+    }
+
+    .foot-seal {
+      width: 66px;
+      height: 66px;
+      border-radius: 8px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(255, 255, 255, .12);
+      border: 2px solid rgba(246, 226, 182, .7);
+    }
+
+    details.card>summary {
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      list-style: none;
+    }
+
+    details.card>summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.card>summary::after {
+      content: "+";
+      font-size: 18px;
+      line-height: 1;
+      color: rgb(var(--brand-rgb));
+      transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    details[open]>summary::after {
+      content: "−";
+    }
+
+    .reveal {
+      animation: riseIn .8s cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+    @keyframes riseIn {
+      from {
+        opacity: .94;
+        transform: translateY(12px);
+      }
+    }
+
+    @media (max-width:767px) {
+      .lantern.l2, .lantern.l4 {
+        display: none;
+      }
+
+      .petal:nth-child(n+7) {
+        display: none;
+      }
+    }
+
+    @media (max-width:900px) {
+      .couplet {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .reveal {
+        animation: none;
+      }
+
+      .petal-layer {
+        display: none;
+      }
+
+      .lantern {
+        animation: none;
+      }
+
+      html {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- === 弹窗结构 (放在 body 最前面) === -->
+  <div id="confirm-overlay">
+    <div class="confirm-box">
+      <h3>访问提示：</h3>
+      <p>本页面仅供娱乐，请勿当真！<br>请确认后继续...</p>
+      <button id="confirm-btn">我已知晓并确认</button>
+    </div>
+  </div>
+
+  <div class="petal-layer" aria-hidden="true">
+    <span class="petal"></span><span class="petal"></span><span class="petal"></span>
+    <span class="petal"></span><span class="petal"></span><span class="petal"></span>
+    <span class="petal"></span><span class="petal"></span><span class="petal"></span>
+    <span class="petal"></span><span class="petal"></span>
+  </div>
+
+  <nav class="sticky top-0 z-50" style="background:rgba(253,245,234,.86);backdrop-filter:blur(14px);border-bottom:2px solid rgba(198,156,64,.55)">
+    <div class="max-w-[1180px] mx-auto px-4 md:px-8 flex items-center gap-3 h-[62px]">
+      <a href="#home" class="shrink-0 flex items-center gap-2" style="text-decoration:none">
+        <span class="brand-mark">囍</span>
+        <span style="font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:.1em;color:var(--ink)">PJ · LBW</span>
+      </a>
+      <div class="hidden md:flex items-center gap-1 ml-3">
+        <a href="#couple" class="nav-link">新人小传</a>
+        <a href="#story" class="nav-link">姻缘故事</a>
+        <a href="#gallery" class="nav-link">合卺留影</a>
+        <a href="#blessings" class="nav-link">喜语吉言</a>
+        <a href="#wish" class="nav-link">宾客祝福</a>
+      </div>
+      <div class="flex-1"></div>
+      <a href="#wish" class="btn-primary hidden sm:inline-flex" style="padding:9px 18px;font-size:14px">贺喜留言</a>
+    </div>
+  </nav>
+
+  <section id="home" class="relative h-[320px] md:h-[460px] overflow-hidden">
+    <img src="http://img1.baidu.com/it/u=3102442675,1033311845&fm=253&fmt=auto&app=138&f=JPEG?w=686&h=500" alt="中式婚礼喜堂" class="absolute inset-0 w-full h-full object-cover" style="object-position:center 46%" />
+    <div class="absolute inset-0 hero-veil"></div>
+
+    <div class="lantern l1" aria-hidden="true">
+      <svg viewBox="0 0 60 140">
+        <line x1="30" y1="0" x2="30" y2="17" stroke="#8c1418" stroke-width="2" />
+        <rect x="17" y="17" width="26" height="7" rx="2" fill="#c69c40" />
+        <ellipse cx="30" cy="52" rx="23" ry="28" fill="#b02024" stroke="#c69c40" stroke-width="1.4" />
+        <ellipse cx="30" cy="52" rx="8" ry="28" fill="none" stroke="rgba(255,222,160,.5)" />
+        <ellipse cx="30" cy="52" rx="16" ry="28" fill="none" stroke="rgba(255,222,160,.32)" />
+        <rect x="17" y="78" width="26" height="7" rx="2" fill="#c69c40" />
+        <text x="30" y="59" text-anchor="middle" font-size="17" fill="#f6e2b6" font-family="KaiTi,STKaiti,serif">囍</text>
+        <line x1="30" y1="85" x2="30" y2="106" stroke="#c69c40" stroke-width="2" />
+        <path d="M30 106 l-6 20" stroke="#c69c40" stroke-width="1.5" />
+        <path d="M30 106 l6 20" stroke="#c69c40" stroke-width="1.5" />
+        <path d="M30 106 l0 22" stroke="#c69c40" stroke-width="1.5" />
+      </svg>
+    </div>
+    <div class="lantern l2" aria-hidden="true">
+      <svg viewBox="0 0 60 140">
+        <line x1="30" y1="0" x2="30" y2="17" stroke="#8c1418" stroke-width="2" />
+        <rect x="17" y="17" width="26" height="7" rx="2" fill="#c69c40" />
+        <ellipse cx="30" cy="52" rx="23" ry="28" fill="#b02024" stroke="#c69c40" stroke-width="1.4" />
+        <ellipse cx="30" cy="52" rx="8" ry="28" fill="none" stroke="rgba(255,222,160,.5)" />
+        <rect x="17" y="78" width="26" height="7" rx="2" fill="#c69c40" />
+        <line x1="30" y1="85" x2="30" y2="104" stroke="#c69c40" stroke-width="2" />
+        <path d="M30 104 l-5 18" stroke="#c69c40" stroke-width="1.5" />
+        <path d="M30 104 l5 18" stroke="#c69c40" stroke-width="1.5" />
+      </svg>
+    </div>
+    <div class="lantern l3" aria-hidden="true">
+      <svg viewBox="0 0 60 140">
+        <line x1="30" y1="0" x2="30" y2="17" stroke="#8c1418" stroke-width="2" />
+        <rect x="17" y="17" width="26" height="7" rx="2" fill="#c69c40" />
+        <ellipse cx="30" cy="52" rx="23" ry="28" fill="#b02024" stroke="#c69c40" stroke-width="1.4" />
+        <ellipse cx="30" cy="52" rx="8" ry="28" fill="none" stroke="rgba(255,222,160,.5)" />
+        <ellipse cx="30" cy="52" rx="16" ry="28" fill="none" stroke="rgba(255,222,160,.32)" />
+        <rect x="17" y="78" width="26" height="7" rx="2" fill="#c69c40" />
+        <text x="30" y="59" text-anchor="middle" font-size="17" fill="#f6e2b6" font-family="KaiTi,STKaiti,serif">囍</text>
+        <line x1="30" y1="85" x2="30" y2="106" stroke="#c69c40" stroke-width="2" />
+        <path d="M30 106 l-6 20" stroke="#c69c40" stroke-width="1.5" />
+        <path d="M30 106 l6 20" stroke="#c69c40" stroke-width="1.5" />
+        <path d="M30 106 l0 22" stroke="#c69c40" stroke-width="1.5" />
+      </svg>
+    </div>
+    <div class="lantern l4" aria-hidden="true">
+      <svg viewBox="0 0 60 140">
+        <line x1="30" y1="0" x2="30" y2="17" stroke="#8c1418" stroke-width="2" />
+        <rect x="17" y="17" width="26" height="7" rx="2" fill="#c69c40" />
+        <ellipse cx="30" cy="52" rx="23" ry="28" fill="#b02024" stroke="#c69c40" stroke-width="1.4" />
+        <ellipse cx="30" cy="52" rx="8" ry="28" fill="none" stroke="rgba(255,222,160,.5)" />
+        <rect x="17" y="78" width="26" height="7" rx="2" fill="#c69c40" />
+        <line x1="30" y1="85" x2="30" y2="104" stroke="#c69c40" stroke-width="2" />
+        <path d="M30 104 l-5 18" stroke="#c69c40" stroke-width="1.5" />
+        <path d="M30 104 l5 18" stroke="#c69c40" stroke-width="1.5" />
+      </svg>
+    </div>
+
+    <div class="couplet couplet-l" aria-hidden="true"><span>喜今日赤绳系足</span></div>
+    <div class="couplet couplet-r" aria-hidden="true"><span>祝来年白发齐眉</span></div>
+
+    <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+      <div class="seal mb-3">囍</div>
+      <p class="m-0" style="font-family:var(--font-display);font-size:13px;letter-spacing:.42em;font-weight:600;color:rgba(246,226,182,.95)">良辰吉日 · 永结同心</p>
+      <h1 class="hero-name text-[30px] md:text-[52px] mt-3 mb-2">PJ · LBW</h1>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <a href="#wish" class="btn-ghost">写下祝福</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="max-w-[940px] mx-auto px-5 relative z-[2]" style="margin-top:-36px">
+    <div class="card framed invite-card px-6 py-7 md:px-10 md:py-8 text-center reveal">
+      <span class="invite-watermark" aria-hidden="true">囍</span>
+      <p class="eyebrow m-0" style="letter-spacing:.3em">喜 帖</p>
+      <p style="font-family:var(--font-display);font-size:20px;line-height:1.9;margin:14px 0 0;color:var(--ink)">谨以白头之约，书向鸿笺</p>
+      <p style="font-family:var(--font-display);font-size:20px;line-height:1.9;margin:4px 0 0;color:var(--ink)">好将红叶之盟，载明鸳谱</p>
+    </div>
+  </div>
+
+  <section id="countdown" class="max-w-[900px] mx-auto px-5 py-12 md:py-16">
+    <div class="card framed px-6 py-8 md:px-10 md:py-9 text-center reveal">
+      <p style="font-family:var(--font-display);font-size:19px;margin:12px 0 22px;color:var(--ink-soft)">我们已经相遇：</p>
+      <div class="countdown">
+        <div class="cd-cell"><span class="cd-num" id="cdDay">--</span><span class="cd-unit">天</span></div>
+        <div class="cd-cell"><span class="cd-num" id="cdHour">--</span><span class="cd-unit">时</span></div>
+        <div class="cd-cell"><span class="cd-num" id="cdMin">--</span><span class="cd-unit">分</span></div>
+        <div class="cd-cell"><span class="cd-num" id="cdSec">--</span><span class="cd-unit">秒</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="couple" class="py-12 md:py-16" style="background:linear-gradient(180deg, rgba(255,250,242,.85), rgba(252,238,222,.7));border-top:1px solid rgba(198,156,64,.35);border-bottom:1px solid rgba(198,156,64,.35)">
+    <div class="max-w-[1180px] mx-auto px-5 md:px-8">
+      <div class="reveal">
+        <p class="eyebrow m-0">新人小传</p>
+        <div class="title-rule"><i class="trl"></i><i class="trd"></i><i class="trl"></i></div>
+      </div>
+
+      <div class="mt-9 md:mt-11 grid gap-7 md:gap-8 lg:grid-cols-2 items-start">
+        <article class="profile reveal">
+          <div class="profile-top"></div>
+          <div class="profile-head">
+            <div class="avatar-frame">
+              <img src="#" alt="新郎 PJ" loading="lazy" decoding="async" />
+            </div>
+            <div style="min-width:0">
+              <h3 class="profile-name">PJ</h3>
+              <p class="profile-honor">字 小猫仙人 · 新郎</p>
+              <p class="profile-motto">「一屋两人，三餐四季，往后风雪都是你。」</p>
+            </div>
+          </div>
+          <div class="tag-row">
+            <span class="tag"># 傲娇</span>
+            <span class="tag"># 爱下厨</span>
+            <span class="tag"># 认死理</span>
+            <span class="tag"># 感知力强</span>
+            <span class="tag"># 外柔内刚</span>
+            <span class="tag"># 想得多也做得多</span>
+            <span class="tag"># 情绪是变量</span>
+          </div>
+          <div class="dl">
+            <div class="dl-row"><span class="dl-key">生辰</span><span class="dl-val">壬辰年‌二月十一 · 双鱼座 · 属龙‌</span></div>
+            <!-- <div class="dl-row"><span class="dl-key">职业</span><span class="dl-val">#</span></div> -->
+            <div class="dl-row"><span class="dl-key">性情</span><span class="dl-val">话不多，认定的事从不含糊</span></div>
+            <div class="dl-row"><span class="dl-key">雅趣</span><span class="dl-val">打乒乓球</span></div>
+            <!-- <div class="dl-row"><span class="dl-key">小癖好</span><span class="dl-val">#</span></div> -->
+          </div>
+        </article>
+
+        <article class="profile reveal">
+          <div class="profile-top"></div>
+          <div class="profile-head">
+            <div class="avatar-frame">
+              <img src="#" alt="新娘 LBW" loading="lazy" decoding="async" />
+            </div>
+            <div style="min-width:0">
+              <h3 class="profile-name">LBW</h3>
+              <p class="profile-honor">字 乐乐 · 新娘</p>
+              <p class="profile-motto">「把平常日子，过成我们喜欢的样子。」</p>
+            </div>
+          </div>
+          <div class="tag-row">
+            <span class="tag"># 爱笑</span>
+            <span class="tag"># 外柔内刚‌</span>
+            <span class="tag"># 慢决策‌</span>
+            <span class="tag"># ‌藏野心</span>
+            <span class="tag"># 重承诺</span>
+          </div>
+          <div class="dl">
+            <div class="dl-row"><span class="dl-key">生辰</span><span class="dl-val">辛卯年‌腊月初十 · 摩羯座 · 属兔‌</span></div>
+            <!-- <div class="dl-row"><span class="dl-key">职业</span><span class="dl-val">#</span></div> -->
+            <div class="dl-row"><span class="dl-key">性情</span><span class="dl-val">笑点低</span></div>
+            <div class="dl-row"><span class="dl-key">雅趣</span><span class="dl-val">打乒乓球</span></div>
+            <!-- <div class="dl-row"><span class="dl-key">小癖好</span><span class="dl-val">#</span></div> -->
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="story" class="py-12 md:py-16" style="background:linear-gradient(180deg, rgba(255,250,242,.85), rgba(252,238,222,.7));border-top:1px solid rgba(198,156,64,.35);border-bottom:1px solid rgba(198,156,64,.35)">
+    <div class="max-w-[1180px] mx-auto px-5 md:px-8">
+      <div class="grid gap-8 lg:grid-cols-12 items-start">
+        <div class="lg:col-span-5 reveal">
+          <p class="eyebrow m-0">姻缘故事</p>
+          <div class="title-rule"><i class="trl"></i><i class="trd"></i><i class="trl"></i></div>
+          <div class="mt-6 overflow-hidden rounded-[12px]" style="border:2px solid rgba(198,156,64,.55);box-shadow:var(--shadow)">
+            <img src="#" alt="两人合影" loading="lazy" decoding="async" style="width:100%;height:auto;display:block" />
+          </div>
+        </div>
+        <div class="lg:col-span-7 reveal">
+          <ol class="story">
+            <li class="story-item">
+              <span class="story-dot"></span>
+              <p class="story-date m-0">2024.09.01</p>
+              <p class="story-title">缘起</p>
+              <p class="story-text">备注</p>
+            </li>
+            <li class="story-item">
+              <span class="story-dot"></span>
+              <p class="story-date m-0">time</p>
+              <p class="story-title">事件</p>
+              <p class="story-text">备注</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gallery" class="max-w-[1180px] mx-auto px-5 md:px-8 py-12 md:py-16">
+    <div class="reveal">
+      <p class="eyebrow m-0">合卺留影</p>
+      <div class="title-rule"><i class="trl"></i><i class="trd"></i><i class="trl"></i></div>
+    </div>
+    <div id="galleryGrid" class="masonry mt-8 md:mt-10">
+      <figure class="masonry-item"><img src="#" alt="image01" loading="lazy" decoding="async" /></figure>
+      <figure class="masonry-item"><img src="#" alt="image02" loading="lazy" decoding="async" /></figure>
+      <figure class="masonry-item"><img src="#" alt="image03" loading="lazy" decoding="async" /></figure>
+      <figure class="masonry-item"><img src="#" alt="image04" loading="lazy" decoding="async" /></figure>
+      <figure class="masonry-item"><img src="#" alt="image05" loading="lazy" decoding="async" /></figure>
+      <figure class="masonry-item"><img src="#" alt="image06" loading="lazy" decoding="async" /></figure>
+      <figure class="masonry-item"><img src="#" alt="image07" loading="lazy" decoding="async" /></figure>
+    </div>
+  </section>
+
+  <div class="cloud-divider" aria-hidden="true">
+    <svg viewBox="0 0 320 44" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M12 33c0-5 4-9 9-9 2-6 9-9 15-6 3-5 10-4 12 1 6-2 11 3 11 8 0 5-4 7-9 7H19c-4 0-7-2-7-6z" />
+      <path d="M308 33c0-5-4-9-9-9-2-6-9-9-15-6-3-5-10-4-12 1-6-2-11 3-11 8 0 5 4 7 9 7h20c4 0 7-2 7-6z" />
+      <rect x="155" y="21" width="10" height="10" transform="rotate(45 160 26)" fill="currentColor" stroke="none" />
+      <path d="M124 26h-26M196 26h26" stroke-dasharray="5 5" />
+    </svg>
+  </div>
+
+  <section id="blessings" class="max-w-[1180px] mx-auto px-5 md:px-8 py-12 md:py-16">
+    <div class="reveal">
+      <p class="eyebrow m-0">喜语吉言</p>
+      <div class="title-rule"><i class="trl"></i><i class="trd"></i><i class="trl"></i></div>
+    </div>
+    <div class="mt-9 md:mt-11 grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="fan reveal"><span class="fan-word">百年好合</span><span class="fan-note">愿年年岁岁，皆有彼此</span></div>
+      <div class="fan reveal"><span class="fan-word">永结同心</span><span class="fan-note">一根红绳，系住两颗心</span></div>
+      <div class="fan reveal"><span class="fan-word">琴瑟和鸣</span><span class="fan-note">往后日子，拌嘴也要一起笑</span></div>
+      <div class="fan reveal"><span class="fan-word">早生贵子</span><span class="fan-note">盼早日传来好消息</span></div>
+      <div class="fan reveal"><span class="fan-word">白头偕老</span><span class="fan-note">陪你慢慢变老，谁也别先走</span></div>
+      <div class="fan reveal"><span class="fan-word">龙凤呈祥</span><span class="fan-note">郎才女貌，天作之合</span></div>
+      <div class="fan reveal"><span class="fan-word">花开并蒂</span><span class="fan-note">两枝并生，共赏风月</span></div>
+      <div class="fan reveal"><span class="fan-word">喜结良缘</span><span class="fan-note">三生有幸，得遇良人</span></div>
+    </div>
+  </section>
+
+  <section id="wish" class="py-12 md:py-16" style="background:linear-gradient(180deg, rgba(255,250,242,.85), rgba(252,238,222,.7));border-top:1px solid rgba(198,156,64,.35);border-bottom:1px solid rgba(198,156,64,.35)">
+    <div class="max-w-[1180px] mx-auto px-5 md:px-8">
+      <div class="reveal">
+        <p class="eyebrow m-0">宾客祝福</p>
+        <div class="title-rule"><i class="trl"></i><i class="trd"></i><i class="trl"></i></div>
+      </div>
+      <div class="mt-8 md:mt-10 grid gap-8 lg:grid-cols-12 items-start">
+        <div class="lg:col-span-5">
+          <div class="card framed p-6 md:p-7 reveal">
+            <a href="https://wj.qq.com/s2/29127211/jzbw/" class="btn-style">
+              <button type="submit" class="btn-primary w-full">写下你的祝福</button>
+            </a>
+          </div>
+        </div>
+        <div class="lg:col-span-7">
+          <div class="flex items-baseline justify-between gap-4 reveal">
+            <h3 style="font-family:var(--font-display);font-size:19px;font-weight:700;margin:0;color:var(--ink)">已收到的祝福</h3>
+            <p id="wCount" class="muted m-0" style="font-size:13px">共 5 条</p>
+          </div>
+          <div id="wishList" class="grid gap-4 sm:grid-cols-2 mt-4"></div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <div class="text-center mt-10 reveal">
+      <div class="foot-seal">囍</div>
+      <p style="font-family:var(--font-display);font-size:22px;font-weight:700;margin:16px 0 6px">敬候佳音，喜上眉梢</p>
+      <p class="m-0 mt-4" style="font-size:13px;color:rgba(253,242,221,.72)">新郎 PJ · 新娘 LBW</p>
+    </div>
+    <p class="text-center m-0 mt-8 py-4 border-t border-gray-300/50" style="font-size:12px;color:rgba(253,242,221,.6)">Copyright &copy; 2026 shenyutinglllwuyu. All rights reserved.<br>仅供娱乐 · 请勿当真</p>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" hidden>
+    <button type="button" id="lbClose" class="lb-close" aria-label="关闭大图">✕</button>
+    <img id="lbImg" src="" alt="放大的照片" />
+  </div>
+
+  <script>
+    // 使用立即执行函数，避免变量污染
+    (function() {
+      var overlay = document.getElementById('confirm-overlay');
+      var btn = document.getElementById('confirm-btn');
+      // 点击确认按钮后隐藏遮罩
+      btn.addEventListener('click', function() {
+        overlay.style.opacity = '0'; // 淡出效果
+        setTimeout(function() {
+          overlay.style.display = 'none'; // 完全移除
+        }, 300); // 等待过渡动画结束
+      });
+      // 【可选】防止用户通过点击背景关闭
+      overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) {
+          // 如果点击的是背景遮罩，可以加一个抖动提示或不做处理
+          console.log("请点击中间的确认按钮");
+        }
+      });
+    })();
+
+    (function() {
+      var WISH_STORE = 'cn-wedding-wishes';
+      var CD_TARGET = '2024-09-01T09:30:00+08:00';
+
+      var wishes = [
+        {
+          name: '网站管理员',
+          text: '暂无祝福，快点击上方红色按钮来投稿吧！',
+          date: '2026.12.19'
+        },
+      ];
+
+      var mapMarker = null;
+
+      function escStr(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function brandColor() {
+        var v = getComputedStyle(document.body).getPropertyValue('--brand-rgb');
+        return 'rgb(' + v.replace(/\s+/g, '') + ')';
+      }
+
+      var cdEls = {
+        day: document.getElementById('cdDay'),
+        hour: document.getElementById('cdHour'),
+        min: document.getElementById('cdMin'),
+        sec: document.getElementById('cdSec'),
+        note: document.getElementById('cdNote')
+      };
+
+      function tickCountdown() {
+        var diff = Date.now() - new Date(CD_TARGET).getTime();
+        if (isNaN(diff)) {
+          return;
+        }
+        if (diff <= 0) {
+          if (cdEls.day) {
+            cdEls.day.textContent = '00';
+          }
+          if (cdEls.hour) {
+            cdEls.hour.textContent = '00';
+          }
+          if (cdEls.min) {
+            cdEls.min.textContent = '00';
+          }
+          if (cdEls.sec) {
+            cdEls.sec.textContent = '00';
+          }
+          if (cdEls.note) {
+            cdEls.note.textContent = '';
+          }
+          return;
+        }
+        var days = Math.floor(diff / 86400000);
+        if (cdEls.day) {
+          cdEls.day.textContent = String(days);
+        }
+        if (cdEls.hour) {
+          cdEls.hour.textContent = pad2(Math.floor(diff / 3600000) % 24);
+        }
+        if (cdEls.min) {
+          cdEls.min.textContent = pad2(Math.floor(diff / 60000) % 60);
+        }
+        if (cdEls.sec) {
+          cdEls.sec.textContent = pad2(Math.floor(diff / 1000) % 60);
+        }
+      }
+
+      function renderWishes() {
+        var box = document.getElementById('wishList');
+        var count = document.getElementById('wCount');
+        if (!box) {
+          return;
+        }
+        var html = '';
+        for (var i = 0; i < wishes.length; i++) {
+          html += '<div class="wish-card"><p class="wish-text">' + escStr(wishes[i].text) + '</p><p class="wish-meta">' + escStr(wishes[i].name) + ' · ' + escStr(wishes[i].date) + '</p></div>';
+        }
+        box.innerHTML = html;
+        if (count) {
+          count.textContent = '共 ' + wishes.length + ' 条';
+        }
+      }
+
+      function setHint(text, isError) {
+        var el = document.getElementById('wHint');
+        if (!el) {
+          return;
+        }
+        el.textContent = text;
+        el.className = isError ? 'form-hint is-error' : 'form-hint';
+      }
+
+      function saveWishes() {
+        try {
+          localStorage.setItem(WISH_STORE, JSON.stringify(wishes.slice(0, 60)));
+        } catch (e) {}
+      }
+
+      function loadWishes() {
+        try {
+          var raw = localStorage.getItem(WISH_STORE);
+          if (!raw) {
+            return;
+          }
+          var parsed = JSON.parse(raw);
+          if (Object.prototype.toString.call(parsed) === '[object Array]' && parsed.length) {
+            wishes = parsed;
+          }
+        } catch (e) {}
+      }
+
+      function initMap() {
+        var el = document.getElementById('map');
+        if (!el) {
+          return;
+        }
+        if (typeof L === 'undefined') {
+          el.innerHTML = '<div class="map-fallback"></div>';
+          return;
+        }
+        var lat = 30.2520,
+          lng = 120.1450;
+        var map = L.map('map', {
+          scrollWheelZoom: false
+        }).setView([lat, lng], 15);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: ''
+        }).addTo(map);
+        mapMarker = L.circleMarker([lat, lng], {
+          radius: 10,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: brandColor(),
+          fillOpacity: 1
+        }).addTo(map);
+        mapMarker.bindPopup('').openPopup();
+        setTimeout(function() {
+          map.invalidateSize();
+        }, 400);
+        window.addEventListener('resize', function() {
+          map.invalidateSize();
+        });
+      }
+
+      var lb = document.getElementById('lightbox');
+      var lbImg = document.getElementById('lbImg');
+
+      function closeLightbox() {
+        if (lb) {
+          lb.hidden = true;
+        }
+      }
+      var grid = document.getElementById('galleryGrid');
+      if (grid) {
+        grid.addEventListener('click', function(e) {
+          var img = e.target.closest ? e.target.closest('img') : null;
+          if (!img || !lb || !lbImg) {
+            return;
+          }
+          lbImg.src = img.src;
+          lb.hidden = false;
+        });
+      }
+      if (lb) {
+        lb.addEventListener('click', function(e) {
+          if (e.target === lb) {
+            closeLightbox();
+          }
+        });
+      }
+      var lbClose = document.getElementById('lbClose');
+      if (lbClose) {
+        lbClose.addEventListener('click', closeLightbox);
+      }
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+          closeLightbox();
+        }
+      });
+
+      var wishForm = document.getElementById('wishForm');
+      if (wishForm) {
+        wishForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          var nameEl = document.getElementById('wName');
+          var textEl = document.getElementById('wText');
+          var name = nameEl ? nameEl.value.trim() : '';
+          var text = textEl ? textEl.value.trim() : '';
+          if (!name || !text) {
+            setHint('', true);
+            return;
+          }
+          wishes.unshift({
+            name: name.slice(0, 12),
+            text: text.slice(0, 80),
+            date: ''
+          });
+          renderWishes();
+          saveWishes();
+          if (nameEl) {
+            nameEl.value = '';
+          }
+          if (textEl) {
+            textEl.value = '';
+          }
+          setHint('', false);
+        });
+      }
+
+      loadWishes();
+      renderWishes();
+      tickCountdown();
+      setInterval(tickCountdown, 1000);
+      initMap();
+    })();
+  </script>
+</body>
+
+</html>
