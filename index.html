@@ -168,6 +168,11 @@
         const toggleAboutBtn = document.getElementById('toggle-about-btn');
         const backToDynamicBtn = document.getElementById('back-to-dynamic-btn');
         const mainContainer = document.getElementById('main-container');
+        // 后缀 -> 目标链接（整页跳转）
+        const redirects = {
+            G0I7D2zU9K: 'file/project/G0I7D2zU9K/'
+        };
+
 
         // 这里加了路由判断
         const setActiveNav = (page) => {
@@ -197,6 +202,7 @@
         // 路由初始化与监听
         const route = () => {
             const hash = location.hash.slice(1) || 'dynamics';
+            if (redirects[hash]) { location.replace(redirects[hash]); return; }
             if (hash === 'about') {
                 showAbout();
             } else {
