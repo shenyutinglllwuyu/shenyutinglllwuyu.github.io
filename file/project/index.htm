@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>索引页</title>
+    <link rel="icon" href="/file/web/favicon.ico" type="image/icon">
+    <link rel="shortcut icon" href="/file/web/favicon.ico" type="image/icon">
+    <link rel="apple-touch-icon" href="/file/web/favicon.ico">
+</head>
+<body>
+    <h1>项目索引</h1>
+    <table border="1" cellpadding="8" cellspacing="0">
+        <thead>
+            <tr>
+                <th>项目编号</th>
+                <th>类型</th>
+                <th>时间</th>
+                <th>备注</th>
+            </tr>
+        </thead>
+        <tbody id="projectTableBody">
+        </tbody>
+    </table>
+    <p>Copyright &copy; 2026 shenyutinglllwuyu. All rights reserved.</p>
+
+    <script>
+        const projects = [
+            {
+                id: "G0I7D2zU9K",
+                url: "G0I7D2zU9K",
+                type: "无",
+                time: "2026-12-19",
+                remark: "无"
+            }
+        ];
+
+        (function renderProjectTable() {
+            const tbody = document.getElementById('projectTableBody');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < projects.length; i++) {
+                const item = projects[i];
+
+                const row = document.createElement('tr');
+
+                const cellId = document.createElement('td');
+                const link = document.createElement('a');
+                link.href = item.url || '#';
+                link.textContent = item.id;
+                // link.target = '_blank';（新窗口）
+                cellId.appendChild(link);
+                row.appendChild(cellId);
+
+                const cellType = document.createElement('td');
+                cellType.textContent = item.type || '';
+                row.appendChild(cellType);
+
+                const cellTime = document.createElement('td');
+                cellTime.textContent = item.time || '';
+                row.appendChild(cellTime);
+
+                const cellRemark = document.createElement('td');
+                cellRemark.textContent = item.remark || '';
+                row.appendChild(cellRemark);
+
+                tbody.appendChild(row);
+            }
+        })();
+    </script>
+</body>
+</html>
