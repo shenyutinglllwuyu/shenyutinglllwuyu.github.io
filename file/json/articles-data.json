@@ -1,7 +1,7 @@
 [
     {
         "tagText": "更新优化",
-        "tagColor": "#009999",
+        "tagColor": "009999",
         "title": "更新与优化",
         "updateTime": "2026-01-01",
         "mdPath": "/file/markdown/17.md",
@@ -9,7 +9,7 @@
     },
     {
         "tagText": "新春大吉",
-        "tagColor": "#FF3300",
+        "tagColor": "FF3300",
         "title": "祝 · 2027 新年快乐！",
         "updateTime": "2027-01-01",
         "mdPath": "/file/markdown/16.md",
@@ -17,7 +17,7 @@
     },
     {
         "tagText": "更新优化",
-        "tagColor": "#009999",
+        "tagColor": "009999",
         "title": "更新与优化",
         "updateTime": "2026-12-17",
         "mdPath": "/file/markdown/15.md",
@@ -25,7 +25,7 @@
     },
     {
         "tagText": "问题修复",
-        "tagColor": "#FF9900",
+        "tagColor": "FF9900",
         "title": "问题修复与内容更新",
         "updateTime": "2026-12-12",
         "mdPath": "/file/markdown/14.md",
@@ -33,7 +33,7 @@
     },
     {
         "tagText": "内容更新",
-        "tagColor": "#0066CC",
+        "tagColor": "0066CC",
         "title": "更新了关于及播放器页面",
         "updateTime": "2026-12-11",
         "mdPath": "/file/markdown/13.md",
@@ -41,7 +41,7 @@
     },
     {
         "tagText": "内容更新",
-        "tagColor": "#0066CC",
+        "tagColor": "0066CC",
         "title": "更新了音乐推荐及页面",
         "updateTime": "2026-12-10",
         "mdPath": "/file/markdown/12.md",
@@ -49,7 +49,7 @@
     },
     {
         "tagText": "内容更新",
-        "tagColor": "#0066CC",
+        "tagColor": "0066CC",
         "title": "更新了音乐推荐及首页背景音乐",
         "updateTime": "2026-12-09",
         "mdPath": "/file/markdown/11.md",
@@ -57,7 +57,7 @@
     },
     {
         "tagText": "问题修复",
-        "tagColor": "#FF9900",
+        "tagColor": "FF9900",
         "title": "修复了一些问题",
         "updateTime": "2026-11-12",
         "mdPath": "/file/markdown/10.md",
@@ -65,7 +65,7 @@
     },
     {
         "tagText": "问题修复",
-        "tagColor": "#FF9900",
+        "tagColor": "FF9900",
         "title": "修复了一些问题",
         "updateTime": "2026-11-08",
         "mdPath": "/file/markdown/9.md",
@@ -73,7 +73,7 @@
     },
     {
         "tagText": "内容更新",
-        "tagColor": "#0066CC",
+        "tagColor": "0066CC",
         "title": "更新了音乐推荐",
         "updateTime": "2026-11-07",
         "mdPath": "/file/markdown/8.md",
@@ -81,7 +81,7 @@
     },
     {
         "tagText": "问题修复",
-        "tagColor": "#FF9900",
+        "tagColor": "FF9900",
         "title": "修复了部分页面没有小图标的问题",
         "updateTime": "2026-10-29",
         "mdPath": "/file/markdown/7.md",
@@ -89,7 +89,7 @@
     },
     {
         "tagText": "生活动态",
-        "tagColor": "#339933",
+        "tagColor": "339933",
         "title": "超~级~大~芒~果！",
         "updateTime": "2026-10-04",
         "mdPath": "/file/markdown/6.md",
@@ -97,7 +97,7 @@
     },
     {
         "tagText": "重大变更",
-        "tagColor": "#CC0000",
+        "tagColor": "CC0000",
         "title": "本站第三个版本上线",
         "updateTime": "2026-09-02",
         "mdPath": "/file/markdown/5.md",
@@ -105,7 +105,7 @@
     },
     {
         "tagText": "重大变更",
-        "tagColor": "#CC0000",
+        "tagColor": "CC0000",
         "title": "本站第二个版本上线",
         "updateTime": "2026-08-10",
         "mdPath": "/file/markdown/4.md",
@@ -113,7 +113,7 @@
     },
     {
         "tagText": "重大变更",
-        "tagColor": "#CC0000",
+        "tagColor": "CC0000",
         "title": "本站第一个版本上线",
         "updateTime": "2026-08-08",
         "mdPath": "/file/markdown/3.md",
@@ -121,7 +121,7 @@
     },
     {
         "tagText": "重大变更",
-        "tagColor": "#CC0000",
+        "tagColor": "CC0000",
         "title": "本站最原始版本",
         "updateTime": "2026-08-07",
         "mdPath": "/file/markdown/2.md",
@@ -129,7 +129,7 @@
     },
     {
         "tagText": "重大变更",
-        "tagColor": "#CC0000",
+        "tagColor": "CC0000",
         "title": "带着企鹅去南极的小站上线",
         "updateTime": "2026-08-07",
         "mdPath": "/file/markdown/1.md",
