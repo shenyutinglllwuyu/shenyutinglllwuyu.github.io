@@ -1,5 +1,13 @@
 [
     {
+        "tagText": "新年大吉",
+        "tagColor": "00d265",
+        "title": "祝 · 2027 新年大吉！",
+        "updateTime": "2027-01-01",
+        "mdPath": "/file/markdown/16.md",
+        "jumpLink": "/article-detail.html?id=16"
+    },
+    {
         "tagText": "更新优化",
         "tagColor": "00d265",
         "title": "更新与优化",
